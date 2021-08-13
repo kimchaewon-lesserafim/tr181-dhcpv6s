@@ -1,0 +1,14 @@
+%define {
+    /**
+     * DHCPv4 from TR-181 datamodel 2.12
+     *
+     * @version 1.0
+     */
+    %persistent object DHCPv6 {
+    }
+}
+
+include "server/dhcpv6s-manager-server.odl";
+
+%populate {
+}

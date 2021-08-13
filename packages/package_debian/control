@@ -1,0 +1,9 @@
+Source: dhcpv6s-manager
+Section: devel
+Priority: optional
+Maintainer: Softathome <support.opensource@softathome.com>
+
+Package: dhcpv6s-manager
+Architecture: amd64
+Depends: ${shlibs:Depends}
+Description: TR-181 DHCPv6.Server plugin
