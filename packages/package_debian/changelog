@@ -1,0 +1,5 @@
+dhcpv6s-manager (0.0.0) unstable; urgency=medium
+
+  * First delivery with initial datamodel
+
+ -- Eduardo Aguilar <eduardo.aguilar_ext@softathome.com>  Wed, 11 Aug 2021 16:36:00 +0000
