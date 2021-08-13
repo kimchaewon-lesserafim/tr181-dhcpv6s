@@ -1,0 +1,23 @@
+%define {
+    select DHCPv6 {
+        /**
+         * DHCPv6.Server from TR-181 datamodel 2.12
+         *
+         * @version 1.0
+         */
+        %persistent object Server {
+            /**
+             * Enable the DHCPv6 Server
+             *
+             * Default value to True.
+             * Actual dhcp server is started before the component.
+             *
+             * @version 1.0
+             * type: bool
+             */
+            %persistent bool Enable = True;
+        }
+    }
+}
+
+include "server/dhcpv6s-manager-server-pool.odl";

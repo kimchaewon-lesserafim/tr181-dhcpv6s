@@ -1,0 +1,30 @@
+%config {
+    name = "dhcpv6s-manager";
+    storage-type = "odl";
+    storage-path = "${rw_data_path}/${name}/";
+
+    %global odl = {
+        load-dm-events = true,
+        dm-load = true,
+        dm-save = true,
+        dm-save-on-changed = true,
+        directory = "${storage-path}/odl"
+    };
+
+    // SAHTRACE
+    sahtrace = {
+        type = "syslog",
+        level = 200
+    };
+
+    definition_file = "${name}_definition.odl";
+}
+
+import "${name}.so" as "${name}";
+import "mod-dmext.so";
+
+include "${definition_file}";
+
+%define {
+    entry-point dhcpv6s-manager.dhcp6_main;
+}
