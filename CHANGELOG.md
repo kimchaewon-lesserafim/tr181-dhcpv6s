@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.2.0 - 2021-08-23(14:31:25 +0000)
+
+### New
+
+- Issue: PCF-252 odl: add defaults directory
+
 ## Release v0.1.0 - 2021-08-13(10:21:05 +0000)
 
 ### New
