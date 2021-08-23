@@ -11,6 +11,8 @@ define install_to
 	$(INSTALL) -D -p -m 0644 odl/*.odl $(1)/etc/amx/$(COMPONENT)/
 	$(INSTALL) -d -m 0755 $(1)//etc/amx/$(COMPONENT)/server
 	$(INSTALL) -D -p -m 0644 odl/server/*.odl $(1)/etc/amx/$(COMPONENT)/server/
+	$(INSTALL) -d -m 0755 $(1)//etc/amx/$(COMPONENT)/$(COMPONENT)_defaults.d
+	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_defaults.d/*.odl $(1)/etc/amx/$(COMPONENT)/$(COMPONENT)_defaults.d/
 	$(INSTALL) -d -m 0755 $(1)$(BINDIR)
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/$(COMPONENT).so $(1)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so
 	$(INSTALL) -D -p -m 0755 scripts/$(COMPONENT).sh $(1)$(INITDIR)/$(COMPONENT)
