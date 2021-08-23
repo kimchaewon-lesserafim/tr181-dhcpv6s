@@ -1,0 +1,21 @@
+/**
+ * Default pool configuration for pool 'lan'
+ *
+ * These default files should be synchronized with other
+ * UCI files in the system and other tr181 default files.
+ */
+
+%populate {
+    object 'DHCPv6' {
+        object 'Server' {
+            parameter 'Enable' = true;
+            object 'Pool' {
+                instance add('lan') {
+                    parameter 'Enable' = true;
+                    parameter 'Order' = 1;
+                    parameter 'Interface' = 'lan';
+                }
+            }
+        }
+    }
+}

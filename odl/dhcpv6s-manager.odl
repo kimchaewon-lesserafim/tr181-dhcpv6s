@@ -8,6 +8,7 @@
         dm-load = true,
         dm-save = true,
         dm-save-on-changed = true,
+        dm-defaults = "${name}_defaults.d/",
         directory = "${storage-path}/odl"
     };
 
