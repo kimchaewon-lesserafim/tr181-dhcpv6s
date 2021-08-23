@@ -1,0 +1,20 @@
+/**
+ * Default configuration for pool 'guest'
+ *
+ * This is an example to add an additional pool.
+ * It won't work if the IP.Interface 'guest' doesn't exist
+ */
+
+%populate {
+    object 'DHCPv6' {
+        object 'Server' {
+            object 'Pool' {
+                instance add('guest') {
+                    parameter 'Enable' = false;
+                    parameter 'Order' = 2;
+                    parameter 'Interface' = "guest";
+                }
+            }
+        }
+    }
+}
