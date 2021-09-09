@@ -1,3 +1,9 @@
+dhcpv6s-manager (0.3.0) unstable; urgency=medium
+
+  * Initial separation of concerns
+
+ -- SAH bot <support.opensource@softathome.com>  Thu, 09 Sep 2021 10:17:45 +0000
+
 dhcpv6s-manager (0.2.0) unstable; urgency=medium
 
   * odl: add defaults directory
