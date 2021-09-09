@@ -7,6 +7,16 @@
          */
         %persistent object Server {
             /**
+             * Supported Controllers
+             *
+             * Internal list of supported controllers to access different
+             * information sources/storages
+             *
+             * @version 1.0
+             */
+            %protected %read-only csv_string SupportedControllers = "mod-dhcpv6s-uci";
+
+            /**
              * Enable the DHCPv6 Server
              *
              * Default value to True.

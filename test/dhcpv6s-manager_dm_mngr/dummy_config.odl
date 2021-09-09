@@ -1,0 +1,4 @@
+%config {
+    name = "dhcpv6s-manager";
+    mod-path = "/usr/lib/amx/${name}/modules";
+}
