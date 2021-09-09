@@ -6,8 +6,20 @@
          * @version 1.0
          */
         %persistent object Pool[] {
+            on action add-inst call dhcp6_add_pool;
+            on action del-inst call dhcp6_remove_pool;
             on action add-inst call add_ordered_instance;
             on action destroy call remove_ordered_instance;
+            /**
+             * Datamodel controller
+             * select which module to use to notify of datamodel changes
+             *
+             * @version 1.0
+             * type: string
+             */
+            %protected %read-only string Controller = "mod-dhcpv6s-uci" {
+                on action validate call check_is_empty_or_in "DHCPv6.Server.SupportedControllers";
+            }
 
             /**
              * Number of instances

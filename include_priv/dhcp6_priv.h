@@ -1,6 +1,8 @@
 /****************************************************************************
 **
-** Copyright (c) 2021 SoftAtHome
+** SPDX-License-Identifier: BSD-2-Clause-Patent
+**
+** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -70,11 +72,13 @@ extern "C" {
 #include <amxc/amxc.h>
 #include <amxp/amxp.h>
 
+#include <amxd/amxd_dm.h>
 #include <amxd/amxd_types.h>
 #include <amxo/amxo.h>
 #include <amxb/amxb_types.h>
 #include <amxb/amxb_error.h>
 #include <amxb/amxb_be_mngr.h>
+#include <amxm/amxm.h>
 
 int _dhcp6_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser);
 

@@ -1,6 +1,8 @@
 /****************************************************************************
 **
-** Copyright (c) 2021 SoftAtHome
+** SPDX-License-Identifier: BSD-2-Clause-Patent
+**
+** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -61,6 +63,7 @@
 #include <debug/sahtrace.h>
 
 #include "dhcp6_priv.h"
+#include "dhcp6_dm_mngr.h"
 
 #define ME "main"
 
@@ -76,6 +79,8 @@ static int dhcp6_init(amxd_dm_t* dm, amxo_parser_t* parser) {
     SAH_TRACEZ_IN(ME);
     dhcp6.dhcp6_dm = dm;
     dhcp6.parser = parser;
+
+    retval = dhcp6_dm_mngr_init();
 
     SAH_TRACEZ_OUT(ME);
     return retval;

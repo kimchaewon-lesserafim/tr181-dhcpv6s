@@ -1,5 +1,5 @@
 variables:
-  BUILD_DEPS: libamxc libamxj libamxd libamxp libamxb libamxo sah-lib-sahtrace-dev
+  BUILD_DEPS: libamxc libamxj libamxd libamxp libamxb libamxo libamxm sah-lib-sahtrace-dev
   BUILD_TARGET: dhcpv6s-manager
   PC_DOC_GEN: "on"
 
