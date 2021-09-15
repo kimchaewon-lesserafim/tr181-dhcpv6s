@@ -7,16 +7,16 @@ PKGDIR = ./output/$(MACHINE)/pkg/
 
 # helper functions - used in multiple targets
 define install_to
-	$(INSTALL) -d -m 0755 $(1)//etc/amx/$(COMPONENT)
-	$(INSTALL) -D -p -m 0644 odl/*.odl $(1)/etc/amx/$(COMPONENT)/
-	$(INSTALL) -d -m 0755 $(1)//etc/amx/$(COMPONENT)/server
-	$(INSTALL) -D -p -m 0644 odl/server/*.odl $(1)/etc/amx/$(COMPONENT)/server/
-	$(INSTALL) -d -m 0755 $(1)//etc/amx/$(COMPONENT)/$(COMPONENT)_defaults.d
-	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_defaults.d/*.odl $(1)/etc/amx/$(COMPONENT)/$(COMPONENT)_defaults.d/
+	$(INSTALL) -d -m 0755 $(1)//etc/amx/tr181-dhcpv6
+	$(INSTALL) -D -p -m 0644 odl/*.odl $(1)/etc/amx/tr181-dhcpv6/
+	$(INSTALL) -d -m 0755 $(1)//etc/amx/tr181-dhcpv6/server
+	$(INSTALL) -D -p -m 0644 odl/server/*.odl $(1)/etc/amx/tr181-dhcpv6/server/
+	$(INSTALL) -d -m 0755 $(1)//etc/amx/tr181-dhcpv6/$(COMPONENT)_defaults.d
+	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_defaults.d/*.odl $(1)/etc/amx/tr181-dhcpv6/$(COMPONENT)_defaults.d/
 	$(INSTALL) -d -m 0755 $(1)$(BINDIR)
-	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/$(COMPONENT).so $(1)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so
-	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod-dhcpv6s-uci.so $(1)/usr/lib/amx/$(COMPONENT)/modules/mod-dhcpv6s-uci.so
-	$(INSTALL) -D -p -m 0755 scripts/$(COMPONENT).sh $(1)$(INITDIR)/$(COMPONENT)
+	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/$(COMPONENT).so $(1)/usr/lib/amx/tr181-dhcpv6/$(COMPONENT).so
+	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod-dhcpv6s-uci.so $(1)/usr/lib/amx/tr181-dhcpv6/modules/mod-dhcpv6s-uci.so
+	$(INSTALL) -D -p -m 0755 scripts/tr181-dhcpv6.sh $(1)$(INITDIR)/tr181-dhcpv6
 endef
 
 define create_changelog
@@ -44,7 +44,7 @@ clean:
 
 install: all
 	$(call install_to,$(DEST))
-	ln -sfr $(DEST)/usr/bin/amxrt $(DEST)$(BINDIR)/$(COMPONENT)
+	ln -sfr $(DEST)/usr/bin/amxrt $(DEST)$(BINDIR)/tr181-dhcpv6
 
 package: all
 	$(call install_to,$(PKGDIR))

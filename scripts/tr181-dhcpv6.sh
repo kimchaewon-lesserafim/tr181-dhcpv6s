@@ -1,6 +1,6 @@
 #!/bin/sh
 
-name="dhcpv6s-manager"
+name="tr181-dhcpv6"
 
 case $1 in
     start|boot)

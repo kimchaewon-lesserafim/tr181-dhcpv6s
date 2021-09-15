@@ -106,6 +106,7 @@ amxc_var_t* dhcp6_get_config(void) {
 
 int _dhcp6_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser) {
     int retval = 0;
+    SAH_TRACEZ_INFO(ME, "dhcp6_main, reason: %d", reason);
     switch(reason) {
     case 0:
         retval = dhcp6_init(dm, parser);
@@ -115,6 +116,7 @@ int _dhcp6_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser) {
         retval = dhcp6_cleanup(dm, parser);
         break;
     }
+    SAH_TRACEZ_INFO(ME, "dhcp6_main, retval: %d", retval);
 
     return retval;
 }

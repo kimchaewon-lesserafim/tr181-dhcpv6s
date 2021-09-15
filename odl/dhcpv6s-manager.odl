@@ -1,8 +1,8 @@
 %config {
     name = "dhcpv6s-manager";
     storage-type = "odl";
-    storage-path = "${rw_data_path}/${name}/";
-    mod-path = "/usr/lib/amx/${name}/modules";
+    storage-path = "${rw_data_path}/tr181-dhcpv6/";
+    %global mod-path = "/usr/lib/amx/tr181-dhcpv6/modules";
 
     %global odl = {
         load-dm-events = true,
@@ -16,17 +16,18 @@
     // SAHTRACE
     sahtrace = {
         type = "syslog",
-        level = 200
+        level = 500
     };
+    trace-zones = {main = 500};
 
     definition_file = "${name}_definition.odl";
 }
 
-import "${name}.so" as "${name}";
+import "${name}.so" as "dhcpv6s";
 import "mod-dmext.so";
 
 include "${definition_file}";
 
 %define {
-    entry-point dhcpv6s-manager.dhcp6_main;
+    entry-point dhcpv6s.dhcp6_main;
 }

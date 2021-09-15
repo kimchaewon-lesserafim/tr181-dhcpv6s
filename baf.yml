@@ -40,27 +40,27 @@ makefiles:
 
 artifacts:
 - source: "odl/*.odl"
-  destination: "/etc/amx/$(COMPONENT)/"
+  destination: "/etc/amx/tr181-dhcpv6/"
   permissions: "0644"
 - source: "odl/server/*.odl"
-  destination: "/etc/amx/$(COMPONENT)/server/"
+  destination: "/etc/amx/tr181-dhcpv6/server/"
   permissions: "0644"
 - source: "odl/$(COMPONENT)_defaults.d/*.odl"
-  destination: "/etc/amx/$(COMPONENT)/$(COMPONENT)_defaults.d/"
+  destination: "/etc/amx/tr181-dhcpv6/$(COMPONENT)_defaults.d/"
   permissions: "0644"
 - source: "/usr/bin/amxrt"
-  destination: "$(BINDIR)/$(COMPONENT)"
+  destination: "$(BINDIR)/tr181-dhcpv6"
   symbolic: "True"
 - source: "output/$(MACHINE)/$(COMPONENT).so"
-  destination: "/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so"
+  destination: "/usr/lib/amx/tr181-dhcpv6/$(COMPONENT).so"
   permissions: "0644"
   version: False
 - source: "output/$(MACHINE)/mod-dhcpv6s-uci.so"
-  destination: "/usr/lib/amx/$(COMPONENT)/modules/mod-dhcpv6s-uci.so"
+  destination: "/usr/lib/amx/tr181-dhcpv6/modules/mod-dhcpv6s-uci.so"
   permissions: "0644"
   version: False
-- source: "scripts/$(COMPONENT).sh"
-  destination: "$(INITDIR)/$(COMPONENT)"
+- source: "scripts/tr181-dhcpv6.sh"
+  destination: "$(INITDIR)/tr181-dhcpv6"
   permissions: "0755"
   procmon: True
   debug:
