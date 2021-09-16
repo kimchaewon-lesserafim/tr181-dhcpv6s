@@ -262,6 +262,18 @@
                 counted with ClientNumberOfEntries;
 
                 /**
+                 * DUID of the client
+                 * Parameter for internal purposes, not official TR181 specified
+                 *
+                 * @version 1.0
+                 * type: string(130)
+                 */
+                %protected %unique string DUID = "" {
+                    on action validate call check_maximum_length 130;
+                    on action validate call matches_regexp "^[0-9A-Fa-f]+$";
+                }
+
+                /**
                  * Alias for the instance
                  *
                  * @version 1.0

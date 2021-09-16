@@ -74,22 +74,23 @@ static int dm_mngr_load_controllers(void) {
     const amxc_var_t* controllers = amxd_object_get_param_value(dhcp6s, "SupportedControllers");
     amxc_var_t lcontrollers;
     amxm_shared_object_t* so = NULL;
-    amxc_string_t mod_path;
 
     amxc_var_init(&lcontrollers);
-    amxc_string_init(&mod_path, 0);
 
     amxc_var_convert(&lcontrollers, controllers, AMXC_VAR_ID_LIST);
     amxc_var_for_each(controller, &lcontrollers) {
+        amxc_string_t mod_path;
+
+        amxc_string_init(&mod_path, 0);
         const char* name = GET_CHAR(controller, NULL);
         amxc_string_setf(&mod_path, "${mod-path}/%s.so", name);
         amxc_string_resolve_var(&mod_path, &parser->config);
         retval = amxm_so_open(&so, name, amxc_string_get(&mod_path, 0));
+        amxc_string_clean(&mod_path);
         when_failed(retval, exit);
     }
 
 exit:
-    amxc_string_clean(&mod_path);
     amxc_var_clean(&lcontrollers);
     return retval;
 }
@@ -106,6 +107,8 @@ int dhcp6_dm_mngr_init(void) {
     amxm_module_add_function(mod, "add-pool", dm_mngr_add_pool);
     amxm_module_add_function(mod, "update-pool", dm_mngr_add_pool);
     amxm_module_add_function(mod, "remove-pool", dm_mngr_remove_pool);
+
+    amxm_module_add_function(mod, "update-leases", dm_mngr_update_leases);
 
     retval = dm_mngr_load_controllers();
     when_failed(retval, exit);

@@ -23,9 +23,11 @@ makefiles:
   compile:
     - directory: "src"
     - directory: "mod-dhcpv6s-uci/src"
+    - directory: "mod-dhcpv6s-odhcpd/src"
   clean:
     - directory: "src"
     - directory: "mod-dhcpv6s-uci/src"
+    - directory: "mod-dhcpv6s-odhcpd/src"
     - directory: "test"
   doc:
     - directory: "doc"
@@ -34,6 +36,8 @@ makefiles:
     - directory: "test"
       target: "run"
     - directory: "mod-dhcpv6s-uci/test"
+      target: "run"
+    - directory: "mod-dhcpv6s-odhcpd/test"
       target: "run"
     - directory: "test"
       target: "coverage"
@@ -57,6 +61,10 @@ artifacts:
   version: False
 - source: "output/$(MACHINE)/mod-dhcpv6s-uci.so"
   destination: "/usr/lib/amx/$(COMPONENT)/modules/mod-dhcpv6s-uci.so"
+  permissions: "0644"
+  version: False
+- source: "output/$(MACHINE)/mod-dhcpv6s-odhcpd.so"
+  destination: "/usr/lib/amx/$(COMPONENT)/modules/mod-dhcpv6s-odhcpd.so"
   permissions: "0644"
   version: False
 - source: "scripts/$(COMPONENT).sh"
