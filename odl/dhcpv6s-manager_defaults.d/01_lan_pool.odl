@@ -8,12 +8,10 @@
 %populate {
     object 'DHCPv6' {
         object 'Server' {
-            parameter 'Enable' = true;
             object 'Pool' {
                 instance add('lan') {
                     parameter 'Enable' = true;
-                    parameter 'Order' = 1;
-                    parameter 'Interface' = 'lan';
+                    parameter 'Interface' = "lan";
                 }
             }
         }

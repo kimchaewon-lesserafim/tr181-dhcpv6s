@@ -96,6 +96,7 @@ exit:
 
 int dhcp6_dm_mngr_init(void) {
     int retval = -1;
+    amxd_object_t* pool = amxd_dm_findf(dhcp6_get_dm(), "DHCPv6.Server.Pool.");
     amxm_shared_object_t* so = amxm_get_so("self");
     amxm_module_t* mod = NULL;
     when_null(so, exit);
@@ -107,6 +108,8 @@ int dhcp6_dm_mngr_init(void) {
     amxm_module_add_function(mod, "remove-pool", dm_mngr_remove_pool);
 
     retval = dm_mngr_load_controllers();
+    when_failed(retval, exit);
+    dm_mngr_pool_enable_action_cb(pool, true);
 
 exit:
     return retval;

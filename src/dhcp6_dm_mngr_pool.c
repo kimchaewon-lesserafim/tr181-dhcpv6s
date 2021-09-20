@@ -66,7 +66,7 @@
 
 #define ME "dmmngr"
 
-static void dm_mngr_pool_enable_action_cb(amxd_object_t* object, bool enable) {
+void dm_mngr_pool_enable_action_cb(amxd_object_t* object, bool enable) {
     amxd_object_enable_action_cb(object, action_object_add_inst, _dhcp6_add_pool, enable);
     amxd_object_enable_action_cb(object, action_object_del_inst, _dhcp6_remove_pool, enable);
     amxd_object_enable_action_cb(object, action_object_write, _dhcp6_update_pool, enable);

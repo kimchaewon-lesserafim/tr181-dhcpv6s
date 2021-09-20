@@ -6,8 +6,6 @@
          * @version 1.0
          */
         %persistent object Pool[] {
-            on action add-inst call dhcp6_add_pool;
-            on action del-inst call dhcp6_remove_pool;
             on action add-inst call add_ordered_instance;
             on action destroy call remove_ordered_instance;
             /**
