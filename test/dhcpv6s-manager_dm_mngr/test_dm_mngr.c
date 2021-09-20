@@ -104,13 +104,14 @@ static void dummy_build_pool(amxc_var_t* data, const char* alias, const char* in
     amxc_var_add_key(cstring_t, parameters, "Interface", interface);
 }
 
-static void dummy_build_leases(amxc_var_t* data, const char* pool, const char* duid, const char* address) {
-    amxc_var_t* clients = amxc_var_add_key(amxc_htable_t, data, pool, NULL);
-    amxc_var_t* leases = amxc_var_add_key(amxc_llist_t, clients, duid, NULL);
+static void dummy_build_leases(amxc_var_t* leases, const char* address, const char* prefix_length) {
     amxc_var_t ipv6lease;
     amxc_var_init(&ipv6lease);
     amxc_var_set_type(&ipv6lease, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(cstring_t, &ipv6lease, "address", address);
+    if(prefix_length != NULL) {
+        amxc_var_add_key(cstring_t, &ipv6lease, "prefix-length", prefix_length);
+    }
     amxc_var_add(amxc_htable_t, leases, amxc_var_constcast(amxc_htable_t, &ipv6lease));
     amxc_var_clean(&ipv6lease);
 }
@@ -182,9 +183,10 @@ void test_populate_leases_from_controller(UNUSED void** state) {
     amxc_var_init(&ret);
     amxc_var_set_type(&parameters, AMXC_VAR_ID_HTABLE);
 
-    dummy_build_leases(&parameters, "test1", "0abcdef123123123123123123123", "f8c5::a838:baff:feb9:def8");
-
-    amxc_var_dump(&parameters, STDOUT_FILENO);
+    amxc_var_t* interfaces = amxc_var_add_key(amxc_htable_t, &parameters, "test1", NULL);
+    amxc_var_t* leases = amxc_var_add_key(amxc_llist_t, interfaces, "0abcdef123123123123123123123", NULL);
+    dummy_build_leases(leases, "f8c5::a838:baff:feb9:def8", NULL);
+    dummy_build_leases(leases, "f8c5::a838:baff::4", "62");
 
     assert_int_equal(dm_mngr_update_leases(NULL, &parameters, &ret), 0);
 
@@ -192,6 +194,11 @@ void test_populate_leases_from_controller(UNUSED void** state) {
 
     amxd_object_t* obj = amxd_dm_findf(&dm, "DHCPv6.Server.Pool.test1.Client.1.");
     assert_non_null(obj);
+    obj = amxd_dm_findf(&dm, "DHCPv6.Server.Pool.test1.Client.1.IPv6Address.1.");
+    assert_non_null(obj);
+    obj = amxd_dm_findf(&dm, "DHCPv6.Server.Pool.test1.Client.1.IPv6Prefix.1.");
+    assert_non_null(obj);
+
 
     amxc_var_clean(&parameters);
 }

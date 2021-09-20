@@ -59,66 +59,64 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
-
 #include <stdlib.h>
+
+#include <debug/sahtrace.h>
 
 #include "dhcp6_dm_mngr.h"
 
 #define ME "dmmngr"
 
-static void dm_remove_leases(amxd_object_t* client) {
+
+static void dm_remove_leases(amxd_object_t* client, bool prefix) {
     amxc_llist_t leases;
     amxc_llist_init(&leases);
 
-    amxd_object_resolve_pathf(client, &leases, ".IPv6Address.*");
+    amxd_object_resolve_pathf(client, &leases, prefix?".IPv6Prefix.*":".IPv6Address.*");
     amxc_llist_for_each(it, (&leases)) {
         const char* path = amxc_string_get(amxc_string_from_llist_it(it), 0);
         amxd_object_t* obj = amxd_dm_findf(dhcp6_get_dm(), "%s", path);
         amxd_object_emit_del_inst(obj);
         amxd_object_delete(&obj);
     }
+
     amxc_llist_clean(&leases, amxc_string_list_it_free);
 }
 
-static void dm_update_leases(amxd_object_t* pool,
-                                 amxd_object_t* client,
-                                 const char* duid,
-                                 amxc_var_t* lease) {
+static void dm_update_leases(amxd_object_t* client,
+                             amxc_var_t* lease) {
+    amxc_string_t prefix_str;
+    amxc_string_init(&prefix_str, 0);
+    amxc_llist_t matches;
+    amxc_llist_init(&matches);
     amxd_trans_t trans;
     amxd_trans_init(&trans);
     const char* ipv6 = GETP_CHAR(lease, "address");
-
-    if(client == NULL) {
-        //create client, assign duid
-        amxd_trans_select_object(&trans, pool);
-        amxd_trans_select_pathf(&trans, ".Client.");
-        amxd_trans_add_inst(&trans, 0, NULL);
-        amxd_trans_set_value(cstring_t, &trans, "DUID", duid);
-        amxd_trans_select_pathf(&trans, ".IPv6Address.");
-        amxd_trans_add_inst(&trans, 0, NULL);
-        amxd_trans_set_value(cstring_t, &trans, "IPAddress", ipv6);
-
+    uint32_t prefix_len = GET_UINT32(lease, "prefix-length");
+    bool prefix = (prefix_len > 0 && prefix_len < 128);
+    if(prefix) {
+        amxc_string_setf(&prefix_str, "%s/%d", ipv6, prefix_len);
+        ipv6 = amxc_string_get(&prefix_str, 0);
     } else {
-        if(amxd_object_get_value(uint32_t, client, "IPv6AddressNumberOfEntries", NULL) != 0) {
-            //search for path matching lease.address
-            amxc_llist_t paths;
-            amxc_llist_init(&paths);
-            amxd_object_resolve_pathf(client, &paths, ".IPv6Address.[IPAddress=%s]", ipv6);
-            if(amxc_llist_size(&paths) == 0) {
-                dm_remove_leases(client);
-                amxd_trans_select_object(&trans, client);
-                amxd_trans_select_pathf(&trans, ".IPv6Address.");
-                amxd_trans_add_inst(&trans, 0, NULL);
-                amxd_trans_set_value(cstring_t, &trans, "IPAddress", ipv6);
-            } else {
-                //assuming only one active lease per DUID
-                const char* path = amxc_string_get(amxc_string_from_llist_it(amxc_llist_get_first(&paths)), 0);
-                amxd_trans_select_pathf(&trans, "%s", path);
-            }
-        }
+        ipv6 = GETP_CHAR(lease, "address");
     }
+
+    amxd_object_resolve_pathf(client, &matches, prefix?".IPv6Prefix.[Prefix=='%s']":".IPv6Address.[IPAddress=='%s']", ipv6);
+
+    if(amxc_llist_size(&matches) != 0) {
+        amxd_trans_select_pathf(&trans, "%s", amxc_string_get(amxc_string_from_llist_it(amxc_llist_get_first(&matches)), 0));
+    } else {
+        dm_remove_leases(client, prefix);
+        amxd_trans_select_object(&trans, client);
+        amxd_trans_select_pathf(&trans, prefix?".IPv6Prefix":".IPv6Address.");
+        amxd_trans_add_inst(&trans, 0, NULL);
+    }
+    //Apply leasetime (TBD)
+    amxd_trans_set_value(cstring_t, &trans, prefix?"Prefix":"IPAddress", ipv6);
     amxd_trans_apply(&trans, dhcp6_get_dm());
     amxd_trans_clean(&trans);
+    amxc_llist_clean(&matches, amxc_string_list_it_free);
+    amxc_string_clean(&prefix_str);
 }
 
 static int dm_remove_clients(UNUSED amxd_object_t* templ,
@@ -142,24 +140,45 @@ static int dm_update_clients(UNUSED amxd_object_t* templ,
     when_null(clients, exit);
     amxd_object_for_all(instance, ".Client.*", dm_remove_clients, clients);
     amxc_var_for_each(client, clients) {
+        int retval = 0;
         const char* duid = amxc_var_key(client);
-        amxc_var_t* lease = GET_ARG(client, "0");
-        const char* ipv6 = GET_CHAR(lease, "address");
+        amxd_object_t* client_obj = NULL;
         amxc_llist_t cli_inst;
         amxc_llist_init(&cli_inst);
-        if(ipv6 != NULL) {
-            amxd_object_resolve_pathf(instance, &cli_inst, ".Client.[DUID=%s]", duid);
-            if(amxc_llist_size(&cli_inst) != 0) {
-                const char* path = amxc_string_get(amxc_string_from_llist_it(amxc_llist_get_first(&cli_inst)), 0);
-                amxd_object_t* client_obj = amxd_dm_findf(dhcp6_get_dm(), "%s", path);
-                dm_update_leases(instance, client_obj, duid, lease);
+        amxd_object_resolve_pathf(instance, &cli_inst, ".Client.[DUID=='%s']", duid);
+        if(amxc_llist_size(&cli_inst) != 0) {
+            const char* path = amxc_string_get(amxc_string_from_llist_it(amxc_llist_get_first(&cli_inst)), 0);
+            client_obj = amxd_dm_findf(dhcp6_get_dm(), "%s", path);
+        }
+        if(client_obj == NULL) {
+            amxd_trans_t trans;
+            amxd_trans_init(&trans);
+            amxd_trans_select_object(&trans, instance);
+            amxd_trans_select_pathf(&trans, ".Client.");
+            amxd_trans_add_inst(&trans, 0, NULL);
+            amxd_trans_set_value(cstring_t, &trans, "DUID", duid);
+            amxd_trans_apply(&trans, dhcp6_get_dm());
+            retval = amxd_trans_apply(&trans, dhcp6_get_dm());
+            amxd_trans_clean(&trans);
+            if(retval != amxd_status_ok) {
+                SAH_TRACEZ_ERROR(ME, "Problem creating client with DUID: %s\n", duid);
             } else {
-                dm_update_leases(instance, NULL, duid, lease);
+                amxd_object_resolve_pathf(instance, &cli_inst, ".Client.[DUID=='%s'].", duid);
+                if(amxc_llist_size(&cli_inst) != 0) {
+                    const char* path = amxc_string_get(amxc_string_from_llist_it(amxc_llist_get_first(&cli_inst)), 0);
+                    client_obj = amxd_dm_findf(dhcp6_get_dm(), "%s", path);
+                }
             }
         }
-
+        if(client_obj != NULL) {
+            amxc_var_for_each(entry, client) {
+                const char* ipv6 = GET_CHAR(entry, "address");
+                if(ipv6 != NULL) {
+                    dm_update_leases(client_obj, entry);
+                }
+            }
+        }
         amxc_llist_clean(&cli_inst, amxc_string_list_it_free);
-        
     }
 exit:
     free(alias);

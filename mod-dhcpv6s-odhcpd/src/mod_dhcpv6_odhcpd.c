@@ -95,6 +95,8 @@ void odhcpd_poll_leases(UNUSED amxp_timer_t* timer,
         amxc_string_setf(&path, "IP.Interface.[Name=='%s'].Alias", r_iface);
         if(amxb_get(ctx, amxc_string_get(&path, 0), 0, &tmp, 3) == AMXB_STATUS_OK) {
             name = GET_CHAR(amxc_var_get_first(GET_ARG(&tmp, "0")), "Alias");
+        } else {
+            SAH_TRACEZ_ERROR(ME, "Could not resolve iface alias");
         }
         if((name != NULL) && (leases != NULL)) {
             amxc_var_t clients;
@@ -103,8 +105,16 @@ void odhcpd_poll_leases(UNUSED amxp_timer_t* timer,
             amxc_var_for_each(lease, leases) {
                 const char* duid = GET_CHAR(lease, "duid");
                 amxc_var_t* ipv6addr = GET_ARG(lease, "ipv6-addr");
-                if((duid != NULL) && (ipv6addr != NULL)) {
-                   amxc_var_add_key(amxc_llist_t, &clients, duid, amxc_var_constcast(amxc_llist_t, ipv6addr));
+                if(ipv6addr == NULL) {
+                    ipv6addr = GET_ARG(lease, "ipv6-prefix");
+                }
+                if((duid != NULL) && ipv6addr != NULL) {
+                    amxc_var_t* lease_list = GET_ARG(&clients, duid);
+                    if(lease_list == NULL) {
+                        amxc_var_add_key(amxc_llist_t, &clients, duid, amxc_var_constcast(amxc_llist_t, ipv6addr));
+                    } else {
+                        amxc_var_add(amxc_htable_t, lease_list, amxc_var_constcast(amxc_htable_t, GET_ARG(ipv6addr, "0")));
+                    }
                 }
             }
             amxc_var_add_key(amxc_htable_t, &output, name, amxc_var_constcast(amxc_htable_t, &clients));
@@ -114,9 +124,10 @@ void odhcpd_poll_leases(UNUSED amxp_timer_t* timer,
         amxc_string_clean(&path);
 
     }
+    amxc_var_clean(&ret);
 
     if(amxc_var_get_first(&output) != NULL) {
-        when_failed(amxm_execute_function("self", MOD_DM_MNGR, "update-leases", &output, NULL), exit);
+        when_failed(amxm_execute_function("self", MOD_DM_MNGR, "update-leases", &output, &ret), exit);
     }
 
     status = 0;
@@ -124,7 +135,6 @@ exit:
     if(status != 0) {
         SAH_TRACEZ_ERROR(ME, "error polling odhcpd ipv6leases\n");
     }
-
     amxc_var_clean(&ret);
     amxc_var_clean(&output);
     amxp_timer_start(odhcpd_timer, ODHCPD_DEFAULT_TIMER);

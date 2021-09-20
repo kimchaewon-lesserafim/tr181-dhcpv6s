@@ -115,41 +115,25 @@ int __wrap_amxb_call(UNUSED amxb_bus_ctx_t* const bus_ctx,
     assert_string_equal(object, "dhcp.");
     assert_string_equal(method, "ipv6leases");
 
-    amxc_var_t device;
-    amxc_var_t interfaces;
-    amxc_var_t leases;
-    amxc_var_t ipv6_addrs;
-    amxc_var_t ip_list;
-    amxc_var_t ipv6;
-    amxc_var_init(&device);
-    amxc_var_init(&interfaces);
-    amxc_var_init(&leases);
-    amxc_var_init(&ipv6_addrs);
-    amxc_var_init(&ip_list);
-    amxc_var_init(&ipv6);
-    amxc_var_set_type(&device, AMXC_VAR_ID_HTABLE);
-    amxc_var_set_type(&interfaces, AMXC_VAR_ID_HTABLE);
-    amxc_var_set_type(&ipv6_addrs, AMXC_VAR_ID_HTABLE);
-    amxc_var_set_type(&ip_list, AMXC_VAR_ID_LIST);
-    amxc_var_set_type(&leases, AMXC_VAR_ID_LIST);
-    amxc_var_set_type(&ipv6, AMXC_VAR_ID_HTABLE);
-    amxc_var_set_type(ret, AMXC_VAR_ID_HTABLE);
+    amxc_var_set_type(ret, AMXC_VAR_ID_LIST);
 
-    amxc_var_add_key(cstring_t, &ipv6, "address", "f8c5::a838:baff:feb9:def8");
-    amxc_var_add(amxc_htable_t, &ip_list, amxc_var_constcast(amxc_htable_t, &ipv6));
-    amxc_var_add_key(amxc_llist_t, &ipv6_addrs, "ipv6-addr", amxc_var_constcast(amxc_llist_t, &ip_list));
-    amxc_var_add_key(cstring_t, &ipv6_addrs, "duid", "0abcdef123123123123123123123");
-    amxc_var_add(amxc_htable_t, &leases, amxc_var_constcast(amxc_htable_t, &ipv6_addrs));
-    amxc_var_add_key(amxc_llist_t, &interfaces, "leases", amxc_var_constcast(amxc_llist_t, &leases));
-    amxc_var_add_key(amxc_htable_t, &device, "br-lan", amxc_var_constcast(amxc_htable_t, &interfaces));
-    amxc_var_add_key(amxc_htable_t, ret, "device", amxc_var_constcast(amxc_htable_t, &device));
+    amxc_var_t* first = amxc_var_add(amxc_htable_t, ret, NULL);
+    amxc_var_t* device = amxc_var_add_key(amxc_htable_t, first, "device", NULL);
+    amxc_var_t* interface = amxc_var_add_key(amxc_htable_t, device, "br-lan", NULL);
+    amxc_var_t* leases = amxc_var_add_key(amxc_llist_t, interface, "leases", NULL);
 
-    amxc_var_clean(&device);
-    amxc_var_clean(&interfaces);
-    amxc_var_clean(&ipv6_addrs);
-    amxc_var_clean(&leases);
-    amxc_var_clean(&ip_list);
-    amxc_var_clean(&ipv6);
+    amxc_var_t* lease1 = amxc_var_add(amxc_htable_t, leases, NULL);
+    amxc_var_add_key(cstring_t, lease1, "duid", "0abcdef123123123123123123123");
+    amxc_var_t* ipv6addr1 = amxc_var_add_key(amxc_llist_t, lease1, "ipv6-addr", NULL);
+    amxc_var_t* ipv6addrc1 = amxc_var_add(amxc_htable_t, ipv6addr1, NULL);
+    amxc_var_add_key(cstring_t, ipv6addrc1, "address", "fd16:b52a:a535::99a");
+
+    amxc_var_t* lease2 = amxc_var_add(amxc_htable_t, leases, NULL);
+    amxc_var_add_key(cstring_t, lease2, "duid", "0abcdef123123123123123123123");
+    amxc_var_t* ipv6addr2 = amxc_var_add_key(amxc_llist_t, lease2, "ipv6-prefix", NULL);
+    amxc_var_t* ipv6addrc2 = amxc_var_add(amxc_htable_t, ipv6addr2, NULL);
+    amxc_var_add_key(cstring_t, ipv6addrc2, "address", "fd16:b52a:a535:4::");
+    amxc_var_add_key(cstring_t, ipv6addrc2, "prefix-length", "62");
 
     return 0;
 }

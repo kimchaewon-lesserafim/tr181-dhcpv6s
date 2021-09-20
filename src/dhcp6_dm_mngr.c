@@ -86,6 +86,9 @@ static int dm_mngr_load_controllers(void) {
         amxc_string_setf(&mod_path, "${mod-path}/%s.so", name);
         amxc_string_resolve_var(&mod_path, &parser->config);
         retval = amxm_so_open(&so, name, amxc_string_get(&mod_path, 0));
+        if(retval != 0) {
+            SAH_TRACEZ_ERROR(ME, "Failed to load %s", amxc_string_get(&mod_path, 0));
+        }
         amxc_string_clean(&mod_path);
         when_failed(retval, exit);
     }
@@ -115,5 +118,8 @@ int dhcp6_dm_mngr_init(void) {
     dm_mngr_pool_enable_action_cb(pool, true);
 
 exit:
+    if(retval != 0) {
+        SAH_TRACEZ_ERROR(ME, "Error initializing modules");
+    }
     return retval;
 }

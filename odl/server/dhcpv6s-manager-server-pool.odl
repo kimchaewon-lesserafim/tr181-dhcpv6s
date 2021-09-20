@@ -352,12 +352,12 @@
                  */
                 object IPv6Prefix[] {
                     /**
-                     * Number of instances in the IPv6Address table
+                     * Number of instances in the IPv6Prefix table
                      *
                      * @version 1.0
                      * type: unsignedInt
                      */
-                    counted with IPv6AdressNumberOfEntries;
+                    counted with IPv6PrefixNumberOfEntries;
 
                     /**
                      * IPv6 Prefix
@@ -366,7 +366,6 @@
                      * type: string(49)
                      */
                     string Prefix = "" {
-                        on action validate call is_valid_ipv6;
                     }
 
                     /**

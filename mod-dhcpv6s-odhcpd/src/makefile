@@ -1,6 +1,6 @@
 include ../../makefile.inc
 
-COMPONENT = mod-dhcpv6s-uci
+COMPONENT = mod-dhcpv6s-odhcpd
 
 # build destination directories
 OBJDIR = ../../output/$(MACHINE)
