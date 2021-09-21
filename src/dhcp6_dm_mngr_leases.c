@@ -135,7 +135,6 @@ static int dm_update_clients(UNUSED amxd_object_t* templ,
                              amxd_object_t* instance,
                              void* priv) {
     char* alias = amxd_object_get_value(cstring_t, instance, "Alias", NULL);
-    when_null(alias, exit);
     amxc_var_t* clients = GET_ARG((amxc_var_t*) priv, alias);
     when_null(clients, exit);
     amxd_object_for_all(instance, ".Client.*", dm_remove_clients, clients);
