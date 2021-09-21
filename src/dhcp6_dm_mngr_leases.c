@@ -72,7 +72,7 @@ static void dm_remove_leases(amxd_object_t* client, bool prefix) {
     amxc_llist_t leases;
     amxc_llist_init(&leases);
 
-    amxd_object_resolve_pathf(client, &leases, prefix?".IPv6Prefix.*":".IPv6Address.*");
+    amxd_object_resolve_pathf(client, &leases, prefix ? ".IPv6Prefix.*" : ".IPv6Address.*");
     amxc_llist_for_each(it, (&leases)) {
         const char* path = amxc_string_get(amxc_string_from_llist_it(it), 0);
         amxd_object_t* obj = amxd_dm_findf(dhcp6_get_dm(), "%s", path);
@@ -101,18 +101,18 @@ static void dm_update_leases(amxd_object_t* client,
         ipv6 = GETP_CHAR(lease, "address");
     }
 
-    amxd_object_resolve_pathf(client, &matches, prefix?".IPv6Prefix.[Prefix=='%s']":".IPv6Address.[IPAddress=='%s']", ipv6);
+    amxd_object_resolve_pathf(client, &matches, prefix ? ".IPv6Prefix.[Prefix=='%s']" : ".IPv6Address.[IPAddress=='%s']", ipv6);
 
     if(amxc_llist_size(&matches) != 0) {
         amxd_trans_select_pathf(&trans, "%s", amxc_string_get(amxc_string_from_llist_it(amxc_llist_get_first(&matches)), 0));
     } else {
         dm_remove_leases(client, prefix);
         amxd_trans_select_object(&trans, client);
-        amxd_trans_select_pathf(&trans, prefix?".IPv6Prefix":".IPv6Address.");
+        amxd_trans_select_pathf(&trans, prefix ? ".IPv6Prefix" : ".IPv6Address.");
         amxd_trans_add_inst(&trans, 0, NULL);
     }
     //Apply leasetime (TBD)
-    amxd_trans_set_value(cstring_t, &trans, prefix?"Prefix":"IPAddress", ipv6);
+    amxd_trans_set_value(cstring_t, &trans, prefix ? "Prefix" : "IPAddress", ipv6);
     amxd_trans_apply(&trans, dhcp6_get_dm());
     amxd_trans_clean(&trans);
     amxc_llist_clean(&matches, amxc_string_list_it_free);
@@ -120,9 +120,9 @@ static void dm_update_leases(amxd_object_t* client,
 }
 
 static int dm_remove_clients(UNUSED amxd_object_t* templ,
-                                  amxd_object_t* client,
-                                  void* priv) {
-    amxc_var_t* clients = (amxc_var_t*)priv;
+                             amxd_object_t* client,
+                             void* priv) {
+    amxc_var_t* clients = (amxc_var_t*) priv;
     char* duid = amxd_object_get_value(cstring_t, client, "DUID", NULL);
     if(GET_ARG(clients, duid) == NULL) {
         amxd_object_emit_del_inst(client);
@@ -136,7 +136,7 @@ static int dm_update_clients(UNUSED amxd_object_t* templ,
                              void* priv) {
     char* alias = amxd_object_get_value(cstring_t, instance, "Alias", NULL);
     when_null(alias, exit);
-    amxc_var_t* clients = GET_ARG((amxc_var_t*)priv, alias);
+    amxc_var_t* clients = GET_ARG((amxc_var_t*) priv, alias);
     when_null(clients, exit);
     amxd_object_for_all(instance, ".Client.*", dm_remove_clients, clients);
     amxc_var_for_each(client, clients) {

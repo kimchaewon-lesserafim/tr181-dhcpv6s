@@ -108,7 +108,7 @@ void odhcpd_poll_leases(UNUSED amxp_timer_t* timer,
                 if(ipv6addr == NULL) {
                     ipv6addr = GET_ARG(lease, "ipv6-prefix");
                 }
-                if((duid != NULL) && ipv6addr != NULL) {
+                if((duid != NULL) && (ipv6addr != NULL)) {
                     amxc_var_t* lease_list = GET_ARG(&clients, duid);
                     if(lease_list == NULL) {
                         amxc_var_add_key(amxc_llist_t, &clients, duid, amxc_var_constcast(amxc_llist_t, ipv6addr));
@@ -142,7 +142,7 @@ exit:
 
 static AMXM_CONSTRUCTOR dhcpv6_odhcpd_start(void) {
     amxp_timer_new(&odhcpd_timer, odhcpd_poll_leases, NULL);
-    amxp_timer_start(odhcpd_timer, 3000); 
+    amxp_timer_start(odhcpd_timer, 3000);
     return 0;
 }
 
