@@ -160,7 +160,7 @@ static int dm_update_clients(UNUSED amxd_object_t* templ,
             retval = amxd_trans_apply(&trans, dhcp6_get_dm());
             amxd_trans_clean(&trans);
             if(retval != amxd_status_ok) {
-                SAH_TRACEZ_ERROR(ME, "Problem creating client with DUID: %s\n", duid);
+                SAH_TRACEZ_ERROR(ME, "Problem creating client with DUID: %s", duid);
             } else {
                 amxd_object_resolve_pathf(instance, &cli_inst, ".Client.[DUID=='%s'].", duid);
                 if(amxc_llist_size(&cli_inst) != 0) {

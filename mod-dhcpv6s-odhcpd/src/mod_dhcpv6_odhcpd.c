@@ -133,7 +133,7 @@ void odhcpd_poll_leases(UNUSED amxp_timer_t* timer,
     status = 0;
 exit:
     if(status != 0) {
-        SAH_TRACEZ_ERROR(ME, "error polling odhcpd ipv6leases\n");
+        SAH_TRACEZ_ERROR(ME, "error polling odhcpd ipv6leases");
     }
     amxc_var_clean(&ret);
     amxc_var_clean(&output);
