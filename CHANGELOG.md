@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.4.0 - 2021-09-23(14:51:58 +0000)
+
+### New
+
+- odhcpd module (IPv6 leases)
+
 ## Release v0.3.0 - 2021-09-09(10:17:44 +0000)
 
 ### New
