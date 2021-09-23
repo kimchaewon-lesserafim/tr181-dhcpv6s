@@ -14,7 +14,7 @@
              *
              * @version 1.0
              */
-            %protected %read-only csv_string SupportedControllers = "mod-dhcpv6s-uci";
+            %protected %read-only csv_string SupportedControllers = "mod-dhcpv6s-uci,mod-dhcpv6s-odhcpd";
 
             /**
              * Enable the DHCPv6 Server

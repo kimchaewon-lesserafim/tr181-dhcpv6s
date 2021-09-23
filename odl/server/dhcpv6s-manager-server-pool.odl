@@ -6,8 +6,6 @@
          * @version 1.0
          */
         %persistent object Pool[] {
-            on action add-inst call dhcp6_add_pool;
-            on action del-inst call dhcp6_remove_pool;
             on action add-inst call add_ordered_instance;
             on action destroy call remove_ordered_instance;
             /**
@@ -264,6 +262,18 @@
                 counted with ClientNumberOfEntries;
 
                 /**
+                 * DUID of the client
+                 * Parameter for internal purposes, not official TR181 specified
+                 *
+                 * @version 1.0
+                 * type: string(130)
+                 */
+                %protected %unique string DUID = "" {
+                    on action validate call check_maximum_length 130;
+                    on action validate call matches_regexp "^[0-9A-Fa-f]+$";
+                }
+
+                /**
                  * Alias for the instance
                  *
                  * @version 1.0
@@ -342,12 +352,12 @@
                  */
                 object IPv6Prefix[] {
                     /**
-                     * Number of instances in the IPv6Address table
+                     * Number of instances in the IPv6Prefix table
                      *
                      * @version 1.0
                      * type: unsignedInt
                      */
-                    counted with IPv6AdressNumberOfEntries;
+                    counted with IPv6PrefixNumberOfEntries;
 
                     /**
                      * IPv6 Prefix
@@ -356,7 +366,6 @@
                      * type: string(49)
                      */
                     string Prefix = "" {
-                        on action validate call is_valid_ipv6;
                     }
 
                     /**
