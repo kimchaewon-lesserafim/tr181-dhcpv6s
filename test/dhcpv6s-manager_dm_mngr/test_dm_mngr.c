@@ -88,6 +88,12 @@ int __wrap_amxm_so_open(amxm_shared_object_t** so,
                         const char* shared_object_name,
                         const char* const path_to_so);
 
+int __wrap_amxm_execute_function(const char* const shared_object_name,
+                                 const char* const module_name,
+                                 const char* const func_name,
+                                 amxc_var_t* args,
+                                 amxc_var_t* ret);
+
 int __wrap_amxm_so_open(UNUSED amxm_shared_object_t** so,
                         const char* shared_object_name,
                         const char* const path_to_so) {
@@ -96,6 +102,13 @@ int __wrap_amxm_so_open(UNUSED amxm_shared_object_t** so,
     return 0;
 }
 
+int __wrap_amxm_execute_function(UNUSED const char* const shared_object_name,
+                                 UNUSED const char* const module_name,
+                                 UNUSED const char* const func_name,
+                                 UNUSED amxc_var_t* args,
+                                 UNUSED amxc_var_t* ret) {
+    return 0;
+}
 
 static void dummy_build_pool(amxc_var_t* data, const char* alias, const char* interface) {
     amxc_var_t* parameters = amxc_var_add_key(amxc_htable_t, data, PARAMS, NULL);

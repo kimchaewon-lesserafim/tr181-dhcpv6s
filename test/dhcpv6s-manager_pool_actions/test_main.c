@@ -69,7 +69,7 @@
 
 int main(void) {
     const struct CMUnitTest tests[] = {
-        cmocka_unit_test(test_add_pool_from_dm)
+        cmocka_unit_test(test_add_del_pool_from_dm)
     };
     return cmocka_run_group_tests(tests, test_setup, test_teardown);
 }

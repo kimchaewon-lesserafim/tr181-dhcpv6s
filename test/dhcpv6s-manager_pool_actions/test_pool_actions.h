@@ -65,6 +65,6 @@
 
 int test_setup(void** state);
 int test_teardown(void** state);
-void test_add_pool_from_dm(void** state);
+void test_add_del_pool_from_dm(void** state);
 
 #endif // __TEST_POOL_ACTIONS_H__

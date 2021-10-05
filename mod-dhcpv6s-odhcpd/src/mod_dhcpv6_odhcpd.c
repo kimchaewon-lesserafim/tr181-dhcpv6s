@@ -67,7 +67,7 @@
 
 #define ODHCPD_DEFAULT_TIMER    20000
 
-#define ME "dhcpv6s_odhcpd"
+#define ME "odhcpd"
 
 static amxp_timer_t* odhcpd_timer;
 

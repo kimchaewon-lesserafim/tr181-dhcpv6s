@@ -6,8 +6,7 @@ SOURCES += $(wildcard ./*.c)
 OBJECTS = $(addprefix $(OBJDIR)/,$(notdir $(SOURCES:.c=.o))) 
 
 WRAP_FUNC=-Wl,--wrap=
-MOCK_WRAP= amxb_call \
-           amxm_execute_function
+MOCK_WRAP= amxb_call
 
 LDFLAGS += -g $(addprefix $(WRAP_FUNC),$(MOCK_WRAP))
 

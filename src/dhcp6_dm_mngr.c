@@ -63,6 +63,7 @@
 #include <debug/sahtrace.h>
 
 #include "dhcp6_dm_mngr.h"
+#include "firewall.h"
 
 #define ME "dmmngr"
 
@@ -100,7 +101,10 @@ exit:
 
 int dhcp6_dm_mngr_init(void) {
     int retval = -1;
-    amxd_object_t* pool = amxd_dm_findf(dhcp6_get_dm(), "DHCPv6.Server.Pool.");
+    amxc_var_t data;
+    amxc_var_t ret;
+    amxc_var_init(&data);
+    amxc_var_init(&ret);
     amxm_shared_object_t* so = amxm_get_so("self");
     amxm_module_t* mod = NULL;
     when_null(so, exit);
@@ -115,11 +119,18 @@ int dhcp6_dm_mngr_init(void) {
 
     retval = dm_mngr_load_controllers();
     when_failed(retval, exit);
-    dm_mngr_pool_enable_action_cb(pool, true);
+    retval = amxm_execute_function(MOD_DHCPV6S_UCI, MOD_DHCPV6S_UCI, "uci-reload", &data, &ret);
 
 exit:
     if(retval != 0) {
         SAH_TRACEZ_ERROR(ME, "Error initializing modules");
     }
+    amxc_var_clean(&data);
+    amxc_var_clean(&ret);
     return retval;
+}
+
+int dhcp6_dm_mngr_cleanup(void) {
+    firewall_cleanup();
+    return 0;
 }

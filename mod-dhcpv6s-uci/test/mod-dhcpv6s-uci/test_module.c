@@ -92,11 +92,9 @@ int __wrap_amxb_call(amxb_bus_ctx_t* const bus_ctx,
                      amxc_var_t* ret,
                      int timeout);
 
-int __wrap_amxm_execute_function(const char* const shared_object_name,
-                                 const char* const module_name,
-                                 const char* const func_name,
-                                 amxc_var_t* args,
-                                 amxc_var_t* ret);
+int dummy_add_pool(UNUSED const char* func_name,
+                   amxc_var_t* args,
+                   amxc_var_t* ret);
 
 int __wrap_amxb_call(UNUSED amxb_bus_ctx_t* const bus_ctx,
                      const char* object,
@@ -126,11 +124,9 @@ int __wrap_amxb_call(UNUSED amxb_bus_ctx_t* const bus_ctx,
     return 0;
 }
 
-int __wrap_amxm_execute_function(UNUSED const char* const shared_object_name,
-                                 UNUSED const char* const module_name,
-                                 const char* const func_name,
-                                 amxc_var_t* args,
-                                 UNUSED amxc_var_t* ret) {
+int dummy_add_pool(const char* func_name,
+                   amxc_var_t* args,
+                   UNUSED amxc_var_t* ret) {
     if(strcmp(func_name, "add-pool") == 0) {
         assert_string_not_equal(GETP_CHAR(args, "parameters.Alias"), "nodhcp6pool");
         assert_string_equal(GETP_CHAR(args, "parameters.Interface"), "dummy1");
@@ -167,7 +163,13 @@ int test_teardown(UNUSED void** state) {
 }
 
 void test_can_load_module(UNUSED void** state) {
-    amxm_shared_object_t* so = NULL;
+    amxc_var_t data, ret;
+    amxc_var_init(&data);
+    amxc_var_init(&ret);
+    amxm_shared_object_t* so = amxm_get_so("self");
+    amxm_module_t* mod = NULL;
+    amxm_module_add_function(mod, "add-pool", dummy_add_pool);
     assert_int_equal(amxm_so_open(&so, "target_module", "../modules_under_test/target_module.so"), 0);
+    assert_int_equal(amxm_execute_function("target_module", "mod-dhcpv6s-uci", "uci-reload", &data, &ret), 0);
     handle_events();
 }

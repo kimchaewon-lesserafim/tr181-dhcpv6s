@@ -78,6 +78,7 @@ extern "C" {
 #include <amxb/amxb_types.h>
 #include <amxb/amxb_error.h>
 #include <amxb/amxb_be_mngr.h>
+#include <amxb/amxb_operators.h>
 #include <amxm/amxm.h>
 
 int _dhcp6_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser);

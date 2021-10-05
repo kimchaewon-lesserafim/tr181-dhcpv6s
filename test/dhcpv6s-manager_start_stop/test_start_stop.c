@@ -80,6 +80,20 @@
 static amxd_dm_t dm;
 static amxo_parser_t parser;
 
+int __wrap_amxm_execute_function(const char* const shared_object_name,
+                                 const char* const module_name,
+                                 const char* const func_name,
+                                 amxc_var_t* args,
+                                 amxc_var_t* ret);
+
+int __wrap_amxm_execute_function(UNUSED const char* const shared_object_name,
+                                 UNUSED const char* const module_name,
+                                 UNUSED const char* const func_name,
+                                 UNUSED amxc_var_t* args,
+                                 UNUSED amxc_var_t* ret) {
+    return 0;
+}
+
 static void handle_events(void) {
     printf("Handling events ");
     while(amxp_signal_read() == 0) {

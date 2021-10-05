@@ -94,6 +94,19 @@ int __wrap_amxm_execute_function(const char* const shared_object_name,
                                  amxc_var_t* args,
                                  amxc_var_t* ret);
 
+int __wrap_amxb_get(amxb_bus_ctx_t* const bus_ctx,
+                    const char* object,
+                    int32_t depth,
+                    amxc_var_t* ret,
+                    int timeout);
+
+int __wrap_amxb_call(amxb_bus_ctx_t* const bus_ctx,
+                     const char* object,
+                     const char* method,
+                     amxc_var_t* args,
+                     amxc_var_t* ret,
+                     int timeout);
+
 int __wrap_amxm_so_open(UNUSED amxm_shared_object_t** so,
                         const char* shared_object_name,
                         const char* const path_to_so) {
@@ -103,9 +116,41 @@ int __wrap_amxm_so_open(UNUSED amxm_shared_object_t** so,
 
 int __wrap_amxm_execute_function(UNUSED const char* const shared_object_name,
                                  UNUSED const char* const module_name,
-                                 UNUSED const char* const func_name,
+                                 const char* const func_name,
                                  UNUSED amxc_var_t* args,
                                  UNUSED amxc_var_t* ret) {
+    printf("func_name: %s\n", func_name);
+    function_called();
+    return 0;
+}
+
+int __wrap_amxb_get(UNUSED amxb_bus_ctx_t* const bus_ctx,
+                    UNUSED const char* object,
+                    UNUSED int32_t depth,
+                    amxc_var_t* ret,
+                    UNUSED int timeout) {
+    amxc_var_t obj_ht;
+    amxc_var_t values;
+    amxc_var_set_type(ret, AMXC_VAR_ID_LIST);
+    amxc_var_init(&values);
+    amxc_var_init(&obj_ht);
+    amxc_var_set_type(&values, AMXC_VAR_ID_HTABLE);
+    amxc_var_set_type(&obj_ht, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &values, "Alias", "lan");
+    amxc_var_add_key(amxc_htable_t, &obj_ht, "IP.Interface.3", amxc_var_constcast(amxc_htable_t, &values));
+    amxc_var_add(amxc_htable_t, ret, amxc_var_constcast(amxc_htable_t, &obj_ht));
+    amxc_var_clean(&values);
+    amxc_var_clean(&obj_ht);
+    return AMXB_STATUS_OK;
+}
+
+int __wrap_amxb_call(UNUSED amxb_bus_ctx_t* const bus_ctx,
+                     UNUSED const char* object,
+                     UNUSED const char* method,
+                     UNUSED amxc_var_t* args,
+                     UNUSED amxc_var_t* ret,
+                     UNUSED int timeout) {
+    function_called();
     return 0;
 }
 
@@ -128,6 +173,8 @@ int test_setup(UNUSED void** state) {
 
     assert_int_equal(amxo_resolver_ftab_add(&parser, "dhcp6_add_pool",
                                             AMXO_FUNC(_dhcp6_add_pool)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(&parser, "dhcp6_server_pool_added",
+                                            AMXO_FUNC(_dhcp6_server_pool_added)), 0);
 
     assert_int_equal(amxo_parser_parse_file(&parser, DHCPV6S_ODL_DEF, root_obj), 0);
 
@@ -143,16 +190,24 @@ int test_teardown(UNUSED void** state) {
     return 0;
 }
 
-void test_add_pool_from_dm(UNUSED void** state) {
+void test_add_del_pool_from_dm(UNUSED void** state) {
     amxd_trans_t trans;
+
+    expect_function_call(__wrap_amxm_execute_function);
+    expect_function_call(__wrap_amxb_call);
+    expect_function_call(__wrap_amxm_execute_function);
+    expect_function_call(__wrap_amxb_call);
+
+    assert_int_equal(_dhcp6_main(0, &dm, &parser), 0);
 
     amxd_trans_init(&trans);
     amxd_trans_select_pathf(&trans, "DHCPv6.Server.Pool.");
     amxd_trans_add_inst(&trans, 0, "dummypool");
-    amxd_trans_set_value(cstring_t, &trans, "Interface", "dummyif");
+    amxd_trans_set_value(cstring_t, &trans, "Interface", "IP.Interface.3.");
     amxd_trans_set_value(bool, &trans, "Enable", true);
     assert_int_equal(amxd_trans_apply(&trans, &dm), amxd_status_ok);
     handle_events();
 
+    assert_int_equal(_dhcp6_main(1, &dm, &parser), 0);
     amxd_trans_clean(&trans);
 }

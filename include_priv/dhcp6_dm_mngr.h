@@ -70,6 +70,7 @@ extern "C" {
 #include "dm_dhcp6.h"
 
 int PRIVATE dhcp6_dm_mngr_init(void);
+int PRIVATE dhcp6_dm_mngr_cleanup(void);
 
 // datamodel manager common functions
 int PRIVATE dm_mngr_create(amxd_object_t* object,
