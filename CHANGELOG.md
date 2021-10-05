@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.5.0 - 2021-10-05(06:50:43 +0000)
+
+### New
+
+- integrate with firewall
+
 ## Release v0.4.0 - 2021-09-23(14:51:58 +0000)
 
 ### New
