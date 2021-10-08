@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.5.1 - 2021-10-08(08:02:16 +0000)
+
+### Changes
+
+- accept multiple lease ips
+
 ## Release v0.5.0 - 2021-10-05(06:50:43 +0000)
 
 ### New
