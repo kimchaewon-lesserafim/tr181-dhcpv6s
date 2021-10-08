@@ -23,8 +23,8 @@
         "dm" = 200,
         "main" = 200,
         "firewall" = 200,
-        "odhcpd" = 200,
-    }
+        "odhcpd" = 200
+    };
 
     definition_file = "${name}_definition.odl";
 }

@@ -111,13 +111,23 @@ void odhcpd_poll_leases(UNUSED amxp_timer_t* timer,
                 if((duid != NULL) && (ipv6addr != NULL)) {
                     amxc_var_t* lease_list = GET_ARG(&clients, duid);
                     if(lease_list == NULL) {
-                        amxc_var_add_key(amxc_llist_t, &clients, duid, amxc_var_constcast(amxc_llist_t, ipv6addr));
+                        amxc_var_add_key(amxc_llist_t,
+                                         &clients,
+                                         duid,
+                                         amxc_var_constcast(amxc_llist_t, ipv6addr));
                     } else {
-                        amxc_var_add(amxc_htable_t, lease_list, amxc_var_constcast(amxc_htable_t, GET_ARG(ipv6addr, "0")));
+                        amxc_var_for_each(ipv6, ipv6addr) {
+                            amxc_var_add(amxc_htable_t,
+                                         lease_list,
+                                         amxc_var_constcast(amxc_htable_t, ipv6));
+                        }
                     }
                 }
             }
-            amxc_var_add_key(amxc_htable_t, &output, name, amxc_var_constcast(amxc_htable_t, &clients));
+            amxc_var_add_key(amxc_htable_t,
+                             &output,
+                             name,
+                             amxc_var_constcast(amxc_htable_t, &clients));
             amxc_var_clean(&clients);
         }
         amxc_var_clean(&tmp);
@@ -127,7 +137,11 @@ void odhcpd_poll_leases(UNUSED amxp_timer_t* timer,
     amxc_var_clean(&ret);
 
     if(amxc_var_get_first(&output) != NULL) {
-        when_failed(amxm_execute_function("self", MOD_DM_MNGR, "update-leases", &output, &ret), exit);
+        when_failed(amxm_execute_function("self",
+                                          MOD_DM_MNGR,
+                                          "update-leases",
+                                          &output,
+                                          &ret), exit);
     }
 
     status = 0;
