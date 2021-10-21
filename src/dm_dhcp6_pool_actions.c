@@ -63,6 +63,7 @@
 #include <stdlib.h>
 
 #include "dm_dhcp6.h"
+#include "dhcp6_dm_mngr.h"
 #include "firewall.h"
 
 #define ME "dm"
@@ -106,23 +107,6 @@ static bool dhcp6_pool_object_is_changed(amxd_object_t* object, amxc_var_t* new_
     return retval;
 }
 
-static char* dhcp6_get_interface_alias(const char* interface) {
-    amxc_var_t ret;
-    amxc_var_init(&ret);
-    amxc_string_t path;
-    amxc_string_init(&path, 0);
-    amxc_string_setf(&path, "%sAlias", interface);
-    amxb_bus_ctx_t* ctx = amxb_be_who_has("IP.");
-    char* if_alias = NULL;
-    if(amxb_get(ctx, amxc_string_get(&path, 0), 0, &ret, 3) == AMXB_STATUS_OK) {
-        if_alias = amxc_var_dyncast(cstring_t, GET_ARG(amxc_var_get_first(GET_ARG(&ret, "0")), "Alias"));
-    }
-    amxc_string_clean(&path);
-    amxc_var_clean(&ret);
-
-    return if_alias;
-}
-
 static int dhcp6_build_pool_data(amxd_object_t* pool, const amxc_var_t* event_data, bool remove) {
     const char* pool_status = NULL;
     int status = -1;
@@ -163,8 +147,9 @@ static int dhcp6_build_pool_data(amxd_object_t* pool, const amxc_var_t* event_da
     }
 
     if(!remove) {
+        uint32_t max = 0;
         if((interface != NULL) && (*interface != 0)) {
-            iface_alias = dhcp6_get_interface_alias(interface);
+            iface_alias = dm_mngr_get_interface_alias(interface);
         }
 
         if(iface_alias == NULL) {
@@ -173,8 +158,8 @@ static int dhcp6_build_pool_data(amxd_object_t* pool, const amxc_var_t* event_da
         } else {
             amxc_var_set(cstring_t, GET_ARG(params, "Interface"), iface_alias);
         }
-
-        firewall_open_dhcp_port(iface_alias, interface);
+        max = dm_mngr_pool_interface_matches(interface);
+        firewall_open_dhcp_port(iface_alias, interface, max);
     } else {
         firewall_close_dhcp_port(interface);
     }

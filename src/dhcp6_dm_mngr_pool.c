@@ -63,8 +63,38 @@
 #include <stdlib.h>
 
 #include "dhcp6_dm_mngr.h"
+#include "firewall.h"
 
 #define ME "dmmngr"
+
+char* dm_mngr_get_interface_alias(const char* interface) {
+    amxc_var_t ret;
+    amxc_var_init(&ret);
+    amxc_string_t path;
+    amxc_string_init(&path, 0);
+    amxc_string_setf(&path, "%sAlias", interface);
+    amxb_bus_ctx_t* ctx = amxb_be_who_has("IP.");
+    char* if_alias = NULL;
+    if(amxb_get(ctx, amxc_string_get(&path, 0), 0, &ret, 3) == AMXB_STATUS_OK) {
+        if_alias = amxc_var_dyncast(cstring_t, GET_ARG(amxc_var_get_first(GET_ARG(&ret, "0")), "Alias"));
+    }
+    amxc_string_clean(&path);
+    amxc_var_clean(&ret);
+
+    return if_alias;
+}
+
+uint32_t dm_mngr_pool_interface_matches(const char* interface) {
+    uint32_t result = 0;
+    amxc_llist_t matches;
+    amxc_llist_init(&matches);
+
+    amxd_object_t* pools = amxd_dm_findf(dhcp6_get_dm(), "DHCPv6.Server.Pool.");
+    amxd_object_resolve_pathf(pools, &matches, ".[Interface=='%s'].*", interface);
+    result = amxc_llist_size(&matches);
+    amxc_llist_clean(&matches, amxc_string_list_it_free);
+    return result;
+}
 
 void dm_mngr_pool_enable_action_cb(amxd_object_t* object, bool enable) {
     amxd_object_enable_action_cb(object, action_object_add_inst, _dhcp6_add_pool, enable);
@@ -81,6 +111,7 @@ int dm_mngr_add_pool(UNUSED const char* func_name,
     amxd_object_t* inst = NULL;
     amxc_var_t* parameters = NULL;
     amxc_var_t* alias_v = NULL;
+    const char* interface = NULL;
     char* alias = NULL;
 
     when_null(pool, exit);
@@ -88,6 +119,7 @@ int dm_mngr_add_pool(UNUSED const char* func_name,
     parameters = GET_ARG(args, PARAMS);
     when_null(parameters, exit);
 
+    interface = GET_CHAR(parameters, "Interface");
     alias_v = GET_ARG(parameters, "Alias");
     alias = amxc_var_dyncast(cstring_t, alias_v);
     amxc_var_delete(&alias_v);
@@ -100,6 +132,26 @@ int dm_mngr_add_pool(UNUSED const char* func_name,
         retval = dm_mngr_create(pool, alias, parameters, ret);
     } else {
         retval = dm_mngr_update(inst, parameters);
+    }
+
+    if((retval == 0) && (interface != NULL) && (*interface != 0)) {
+        uint32_t max = dm_mngr_pool_interface_matches(interface);
+        char* tr181_alias = dm_mngr_get_interface_alias(interface);
+        if(tr181_alias != NULL) {
+            firewall_open_dhcp_port(tr181_alias,
+                                    interface,
+                                    max);
+        } else {
+            amxd_trans_t trans;
+            amxd_trans_init(&trans);
+            amxd_trans_select_object(&trans, pool);
+            amxd_trans_select_pathf(&trans, ".%s.", alias);
+            amxd_trans_set_value(cstring_t, &trans, "Interface", "");
+            amxd_trans_apply(&trans, dhcp6_get_dm());
+            amxd_trans_clean(&trans);
+            retval = -1;
+        }
+        free(tr181_alias);
     }
 
     dm_mngr_pool_enable_action_cb(pool, true);

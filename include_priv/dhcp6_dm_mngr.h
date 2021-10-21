@@ -99,6 +99,8 @@ int PRIVATE dm_mngr_remove_pool(const char* alias,
                                 amxc_var_t* args,
                                 amxc_var_t* ret);
 void dm_mngr_pool_enable_action_cb(amxd_object_t* object, bool enable);
+uint32_t dm_mngr_pool_interface_matches(const char* interface);
+char* dm_mngr_get_interface_alias(const char* interface);
 
 // leases related
 int PRIVATE dm_mngr_update_leases(const char* alias,

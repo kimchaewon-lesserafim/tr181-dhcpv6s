@@ -86,7 +86,7 @@ extern "C"
 #define DHCP6_SERVER_PORT    547
 
 // entry-point(s)
-int firewall_open_dhcp_port(const char* alias, const char* interface);
+int firewall_open_dhcp_port(const char* alias, const char* interface, uint32_t max_instances);
 void firewall_close_dhcp_port(const char* interface);
 void firewall_cleanup(void);
 

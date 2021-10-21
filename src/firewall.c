@@ -65,7 +65,7 @@
 #define ME "firewall"
 
 static amxb_bus_ctx_t* bus = NULL;
-static amxc_var_t* services = NULL;  // database for key value pairs: interface (key) / Firewall.X_Prpl_Service.Alias
+static amxc_var_t* services = NULL;
 
 static amxb_bus_ctx_t* get_bus(void) {
     if(bus == NULL) {
@@ -74,7 +74,7 @@ static amxb_bus_ctx_t* get_bus(void) {
     return bus;
 }
 
-int firewall_open_dhcp_port(const char* alias, const char* interface) {
+int firewall_open_dhcp_port(const char* alias, const char* interface, uint32_t max_instances) {
     amxc_var_t args;
     amxc_var_t ret;
     amxc_var_t* service = NULL;
@@ -101,9 +101,11 @@ int firewall_open_dhcp_port(const char* alias, const char* interface) {
     }
     service = amxc_var_get_key(services, amxc_string_get(&alias_str, 0), AMXC_VAR_FLAG_DEFAULT);
     if(service != NULL) {
+        uint32_t value = 0;
         SAH_TRACEZ_WARNING(ME, "found existing firewall service with alias[%s]", amxc_string_get(&alias_str, 0));
         amxc_var_t* instances = GET_ARG(service, "instances");
-        amxc_var_set(uint32_t, instances, (amxc_var_constcast(uint32_t, instances) + 1));
+        value = (amxc_var_constcast(uint32_t, instances) + 1);
+        amxc_var_set(uint32_t, instances, (value > max_instances) ? max_instances : value);
         goto exit;
     }
 

@@ -71,7 +71,8 @@ int main(void) {
     const struct CMUnitTest tests[] = {
         cmocka_unit_test(test_amxm_open),
         cmocka_unit_test(test_build_pool_from_controller),
-        cmocka_unit_test(test_populate_leases_from_controller)
+        cmocka_unit_test(test_populate_leases_from_controller),
+        cmocka_unit_test(test_cleanup)
     };
     return cmocka_run_group_tests(tests, test_setup, test_teardown);
 }
