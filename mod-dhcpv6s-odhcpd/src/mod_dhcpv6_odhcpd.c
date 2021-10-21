@@ -71,6 +71,13 @@
 
 static amxp_timer_t* odhcpd_timer;
 
+static void odhcpd_fill_validtime(amxc_var_t* lease, amxc_var_t* valid) {
+    if((lease != NULL) && (valid != NULL)) {
+        amxc_var_set(int32_t, GET_ARG(lease, "preferred-lifetime"), amxc_var_constcast(int32_t, valid));
+        amxc_var_set(int32_t, GET_ARG(lease, "valid-lifetime"), amxc_var_constcast(int32_t, valid));
+    }
+}
+
 void odhcpd_poll_leases(UNUSED amxp_timer_t* timer,
                         UNUSED void* priv) {
     int status = -1;
@@ -105,21 +112,26 @@ void odhcpd_poll_leases(UNUSED amxp_timer_t* timer,
             amxc_var_for_each(lease, leases) {
                 const char* duid = GET_CHAR(lease, "duid");
                 amxc_var_t* ipv6addr = GET_ARG(lease, "ipv6-addr");
+                amxc_var_t* valid = GET_ARG(lease, "valid");
                 if(ipv6addr == NULL) {
                     ipv6addr = GET_ARG(lease, "ipv6-prefix");
                 }
                 if((duid != NULL) && (ipv6addr != NULL)) {
                     amxc_var_t* lease_list = GET_ARG(&clients, duid);
                     if(lease_list == NULL) {
-                        amxc_var_add_key(amxc_llist_t,
-                                         &clients,
-                                         duid,
-                                         amxc_var_constcast(amxc_llist_t, ipv6addr));
+                        amxc_var_t* list = amxc_var_add_key(amxc_llist_t,
+                                                            &clients,
+                                                            duid,
+                                                            amxc_var_constcast(amxc_llist_t, ipv6addr));
+                        amxc_var_for_each(elem, list) {
+                            odhcpd_fill_validtime(elem, valid);
+                        }
                     } else {
                         amxc_var_for_each(ipv6, ipv6addr) {
-                            amxc_var_add(amxc_htable_t,
-                                         lease_list,
-                                         amxc_var_constcast(amxc_htable_t, ipv6));
+                            amxc_var_t* entry = amxc_var_add(amxc_htable_t,
+                                                             lease_list,
+                                                             amxc_var_constcast(amxc_htable_t, ipv6));
+                            odhcpd_fill_validtime(entry, valid);
                         }
                     }
                 }

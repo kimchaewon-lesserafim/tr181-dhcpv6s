@@ -129,6 +129,16 @@ static void dm_remove_leases(amxd_object_t* client, amxc_var_t* leases) {
     amxc_llist_clean(&paths, amxc_string_list_it_free);
 }
 
+static void dm_calculate_time(amxc_ts_t* time, int32_t seconds) {
+    if(seconds > 0) {
+        amxc_ts_now(time);
+        time->sec += seconds;
+    } else {
+        const char* str_exp = "9999-12-31T23:59:59Z";
+        amxc_ts_parse(time, str_exp, strlen(str_exp));
+    }
+}
+
 static void dm_update_leases(amxd_object_t* client,
                              amxc_var_t* lease) {
     amxc_string_t prefix_str;
@@ -137,8 +147,12 @@ static void dm_update_leases(amxd_object_t* client,
     amxc_llist_init(&matches);
     amxd_trans_t trans;
     amxd_trans_init(&trans);
+    amxc_ts_t validt;
+    amxc_ts_t preferredt;
     const char* ipv6 = GETP_CHAR(lease, "address");
     uint32_t prefix_len = GET_UINT32(lease, "prefix-length");
+    int32_t valids = GET_INT32(lease, "valid-lifetime");
+    int32_t preferreds = GET_INT32(lease, "preferred-lifetime");
     bool prefix = (prefix_len > 0 && prefix_len < 128);
     if(prefix) {
         amxc_string_setf(&prefix_str, "%s/%d", ipv6, prefix_len);
@@ -160,10 +174,15 @@ static void dm_update_leases(amxd_object_t* client,
         amxd_trans_select_object(&trans, client);
         amxd_trans_select_pathf(&trans, prefix ? ".IPv6Prefix" : ".IPv6Address.");
         amxd_trans_add_inst(&trans, 0, NULL);
+        amxd_trans_set_value(cstring_t, &trans, prefix ? "Prefix" : "IPAddress", ipv6);
     }
-    //Apply leasetime (TBD)
-    amxd_trans_set_value(cstring_t, &trans, prefix ? "Prefix" : "IPAddress", ipv6);
+
+    dm_calculate_time(&validt, valids);
+    dm_calculate_time(&preferredt, preferreds);
+    amxd_trans_set_value(amxc_ts_t, &trans, "PreferredLifetime", &preferredt);
+    amxd_trans_set_value(amxc_ts_t, &trans, "ValidLifetime", &validt);
     amxd_trans_apply(&trans, dhcp6_get_dm());
+
     amxd_trans_clean(&trans);
     amxc_llist_clean(&matches, amxc_string_list_it_free);
     amxc_string_clean(&prefix_str);
