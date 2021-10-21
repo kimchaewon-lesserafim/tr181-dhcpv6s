@@ -1,3 +1,9 @@
+dhcpv6s-manager (0.6.0) unstable; urgency=medium
+
+  * use 'valid' value from lease
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 21 Oct 2021 10:59:34 +0000
+
 dhcpv6s-manager (0.5.1) unstable; urgency=medium
 
   * accept multiple lease ips

@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.6.0 - 2021-10-21(10:59:34 +0000)
+
+### New
+
+- use 'valid' value from lease
+
 ## Release v0.5.1 - 2021-10-08(08:02:16 +0000)
 
 ### Changes
