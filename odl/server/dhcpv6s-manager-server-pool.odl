@@ -41,6 +41,7 @@
             /**
              * Status as ennumeration defined in TR-181
              *
+             * @version 1.0
              * type: string enumeration
              */
             string Status = "Disabled" {
@@ -255,7 +256,7 @@
              *
              * @version 1.0
              */
-            object Client[] {
+            %read-only object Client[] {
                 /**
                  * Number of Client instances
                  *
@@ -292,7 +293,7 @@
                  * @version 1.0
                  * type: string(17)
                  */
-                string SourceAddress = "" {
+                %read-only string SourceAddress = "" {
                     on action validate call is_valid_ipv6;
                 }
 
@@ -303,14 +304,14 @@
                  * @version 1.0
                  * type: bool
                  */
-                bool Active = true;
+                %read-only bool Active = true;
 
                 /**
                  * IPv6 addresses assigned to this client via IA_NA
                  *
                  * @version 1.0
                  */
-                object IPv6Address[] {
+                %read-only object IPv6Address[] {
                     /**
                      * Number of instances in the IPv6Address table
                      *
@@ -325,7 +326,7 @@
                      * @version 1.0
                      * type: string(15)
                      */
-                    string IPAddress = "" {
+                    %read-only string IPAddress = "" {
                         on action validate call is_valid_ipv6;
                     }
 
@@ -336,7 +337,7 @@
                      * - unknown set to 0001-01-01T00:00:00Z
                      * - infinite must be 9999-12-31T23:59:59Z
                      */
-                    datetime PreferredLifetime = "0001-01-01T00:00:00Z";
+                    %read-only datetime PreferredLifetime = "0001-01-01T00:00:00Z";
 
                     /**
                      * Time at which this address will cease to be valid.
@@ -345,7 +346,7 @@
                      * - unknown set to 0001-01-01T00:00:00Z
                      * - infinite must be 9999-12-31T23:59:59Z
                      */
-                    datetime ValidLifetime = "0001-01-01T00:00:00Z";
+                    %read-only datetime ValidLifetime = "0001-01-01T00:00:00Z";
                 }
 
                 /**
@@ -353,7 +354,7 @@
                  *
                  * @version 1.0
                  */
-                object IPv6Prefix[] {
+                %read-only object IPv6Prefix[] {
                     /**
                      * Number of instances in the IPv6Prefix table
                      *
@@ -368,7 +369,7 @@
                      * @version 1.0
                      * type: string(49)
                      */
-                    string Prefix = "" {
+                    %read-only string Prefix = "" {
                     }
 
                     /**
@@ -378,7 +379,7 @@
                      * - unknown set to 0001-01-01T00:00:00Z
                      * - infinite must be 9999-12-31T23:59:59Z
                      */
-                    datetime PreferredLifetime = "0001-01-01T00:00:00Z";
+                    %read-only datetime PreferredLifetime = "0001-01-01T00:00:00Z";
 
                     /**
                      * Time at which this address will cease to be valid.
@@ -387,7 +388,7 @@
                      * - unknown set to 0001-01-01T00:00:00Z
                      * - infinite must be 9999-12-31T23:59:59Z
                      */
-                    datetime ValidLifetime = "0001-01-01T00:00:00Z";
+                    %read-only datetime ValidLifetime = "0001-01-01T00:00:00Z";
                 }
 
                 /**
@@ -395,7 +396,7 @@
                  *
                  * @version 1.0
                  */
-                object Option[] {
+                %read-only object Option[] {
                     /**
                      * Number of entries in the Option table
                      *

@@ -149,6 +149,7 @@ static void dm_update_leases(amxd_object_t* client,
     amxd_trans_init(&trans);
     amxc_ts_t validt;
     amxc_ts_t preferredt;
+    amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
     const char* ipv6 = GETP_CHAR(lease, "address");
     uint32_t prefix_len = GET_UINT32(lease, "prefix-length");
     int32_t valids = GET_INT32(lease, "valid-lifetime");
@@ -221,6 +222,7 @@ static int dm_update_clients(UNUSED amxd_object_t* templ,
         if(client_obj == NULL) {
             amxd_trans_t trans;
             amxd_trans_init(&trans);
+            amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
             amxd_trans_select_object(&trans, instance);
             amxd_trans_select_pathf(&trans, ".Client.");
             amxd_trans_add_inst(&trans, 0, NULL);
