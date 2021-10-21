@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.6.1 - 2021-10-21(11:37:35 +0000)
+
+### Fixes
+
+- set Client and subobjects as read-only
+
 ## Release v0.6.0 - 2021-10-21(10:59:34 +0000)
 
 ### New

@@ -1,3 +1,9 @@
+dhcpv6s-manager (0.6.1) unstable; urgency=medium
+
+  * set Client and subobjects as read-only
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 21 Oct 2021 11:37:35 +0000
+
 dhcpv6s-manager (0.6.0) unstable; urgency=medium
 
   * use 'valid' value from lease
