@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.6.2 - 2021-10-22(08:14:48 +0000)
+
+### Fixes
+
+- firewall: open port when being configured from uci
+
 ## Release v0.6.1 - 2021-10-21(11:37:35 +0000)
 
 ### Fixes

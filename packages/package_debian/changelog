@@ -1,3 +1,9 @@
+dhcpv6s-manager (0.6.2) unstable; urgency=medium
+
+  * firewall: open port when being configured from uci
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 22 Oct 2021 08:14:48 +0000
+
 dhcpv6s-manager (0.6.1) unstable; urgency=medium
 
   * set Client and subobjects as read-only
