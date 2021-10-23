@@ -1,20 +1,26 @@
 #!/bin/sh
 
-name="dhcpv6s-manager"
+name_s="dhcpv6s-manager"
+name_s_pid="`pgrep ${name_s}`"
+name_c="tr181-dhcpv6client"
+name_c_pid="`pgrep ${name_c}`"
 
 case $1 in
     start|boot)
-        ${name} &
+        if [ -z "${name_s_pid}" ] && [ -z "${name_c_pid}" ]; then
+            ${name_s} &
+        fi
         ;;
     stop)
-        if [ -f /var/run/${name}.pid ]; then
-            kill `cat /var/run/${name}.pid`
-        else
-            killall ${name}
-	fi
+        if [ -n "${name_s_pid}" ]; then
+            kill ${name_s_pid}
+        elif [ -n "${name_c_pid}" ]; then
+            kill ${name_c_pid}
+        fi
         ;;
     restart)
         $0 stop
+        sleep 1
         $0 start
         ;;
     *)
