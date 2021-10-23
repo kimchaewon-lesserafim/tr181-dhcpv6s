@@ -1,3 +1,9 @@
+dhcpv6s-manager (0.6.3) unstable; urgency=medium
+
+  * [TR181-DHCPv6 Server] use common datamodel with DHCPv6 client
+
+ -- SAH bot <sahbot@softathome.com>  Sat, 23 Oct 2021 07:06:44 +0000
+
 dhcpv6s-manager (0.6.2) unstable; urgency=medium
 
   * firewall: open port when being configured from uci
