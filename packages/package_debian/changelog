@@ -1,3 +1,9 @@
+dhcpv6s-manager (0.6.4) unstable; urgency=medium
+
+  * enable logging
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 25 Oct 2021 07:27:12 +0000
+
 dhcpv6s-manager (0.6.3) unstable; urgency=medium
 
   * [TR181-DHCPv6 Server] use common datamodel with DHCPv6 client
