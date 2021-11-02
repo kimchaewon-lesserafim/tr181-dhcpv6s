@@ -135,6 +135,7 @@ static int uci_update_pool(UNUSED const char* function_name,
     amxc_var_init(&uci_args);
     amxc_var_set_type(&uci_args, AMXC_VAR_ID_HTABLE);
     const char* alias = GETP_CHAR(args, "parameters.Alias");
+    when_null(alias, exit);
     retval = uci_call("get", "dhcp", alias, "dhcp", NULL, &result);
     translate_tr181_to_uci(GET_ARG(args, "parameters"), &uci_args);
     retval = uci_call((retval == 0) ? "add" : "set", "dhcp", alias, "dhcp", &uci_args, ret);

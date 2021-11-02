@@ -129,6 +129,7 @@ static int dhcp6_build_pool_data(amxd_object_t* pool, const amxc_var_t* event_da
         amxd_object_get_params(pool, params, amxd_dm_access_protected);
     } else {
         params = GET_ARG(event_data, "parameters");
+        amxc_var_add_key(amxc_htable_t, &data, PARAMS, amxc_var_constcast(amxc_htable_t, params));
     }
 
     interface = amxc_var_dyncast(cstring_t, GET_ARG(params, "Interface"));
