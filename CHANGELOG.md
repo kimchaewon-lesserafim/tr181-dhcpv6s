@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.6.5 - 2021-11-04(08:21:10 +0000)
+
+### Fixes
+
+- fix writing pool to UCI
+
 ## Release v0.6.4 - 2021-10-25(07:27:12 +0000)
 
 ### Changes
