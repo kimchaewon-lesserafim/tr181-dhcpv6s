@@ -129,7 +129,7 @@ static int dhcp6_build_pool_data(amxd_object_t* pool, const amxc_var_t* event_da
         amxd_object_get_params(pool, params, amxd_dm_access_protected);
     } else {
         params = GET_ARG(event_data, "parameters");
-        amxc_var_add_key(amxc_htable_t, &data, PARAMS, amxc_var_constcast(amxc_htable_t, params));
+        params = amxc_var_add_key(amxc_htable_t, &data, PARAMS, amxc_var_constcast(amxc_htable_t, params));
     }
 
     interface = amxc_var_dyncast(cstring_t, GET_ARG(params, "Interface"));
@@ -157,7 +157,7 @@ static int dhcp6_build_pool_data(amxd_object_t* pool, const amxc_var_t* event_da
             amxd_object_set_value(cstring_t, pool, "Interface", "");
             goto exit;
         } else {
-            amxc_var_set(cstring_t, GETP_ARG(&data, "parameters.Interface"), iface_alias);
+            amxc_var_set(cstring_t, GET_ARG(params, "Interface"), iface_alias);
         }
         max = dm_mngr_pool_interface_matches(interface);
         firewall_open_dhcp_port(iface_alias, interface, max);
