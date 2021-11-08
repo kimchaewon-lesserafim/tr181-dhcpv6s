@@ -1,3 +1,9 @@
+dhcpv6s-manager (0.6.6) unstable; urgency=medium
+
+  * set default interface for guest pool
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 08 Nov 2021 09:35:25 +0000
+
 dhcpv6s-manager (0.6.5) unstable; urgency=medium
 
   * fix writing pool to UCI

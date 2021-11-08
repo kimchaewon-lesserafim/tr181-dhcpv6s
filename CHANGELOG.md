@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.6.6 - 2021-11-08(09:35:25 +0000)
+
+### Changes
+
+- set default interface for guest pool
+
 ## Release v0.6.5 - 2021-11-04(08:21:10 +0000)
 
 ### Fixes
