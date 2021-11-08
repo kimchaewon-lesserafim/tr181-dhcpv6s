@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.6.7 - 2021-11-08(12:51:15 +0000)
+
+### Fixes
+
+- fix writting interface alias to UCI
+
 ## Release v0.6.6 - 2021-11-08(09:35:25 +0000)
 
 ### Changes
