@@ -1,3 +1,9 @@
+dhcpv6s-manager (0.6.8) unstable; urgency=medium
+
+  * extend fix to all parameters
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 09 Nov 2021 08:27:32 +0000
+
 dhcpv6s-manager (0.6.7) unstable; urgency=medium
 
   * fix writting interface alias to UCI
