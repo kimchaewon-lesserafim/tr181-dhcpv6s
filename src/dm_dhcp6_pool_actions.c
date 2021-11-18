@@ -227,21 +227,20 @@ amxd_status_t _dhcp6_add_pool(amxd_object_t* object,
     return status;
 }
 
-amxd_status_t _dhcp6_update_pool(UNUSED amxd_object_t* object,
+amxd_status_t _dhcp6_update_pool(amxd_object_t* object,
                                  amxd_param_t* param,
                                  UNUSED amxd_action_t reason,
                                  const amxc_var_t* const args,
                                  UNUSED amxc_var_t* const retval,
                                  UNUSED void* priv) {
     amxd_status_t status = amxd_status_ok;
-    amxd_object_t* instance = NULL;
 
     when_false(dhcp6_pool_object_is_changed(object, GET_ARG(args, "parameters")), exit);
     status = amxd_action_object_write(object, param, reason, args, retval, priv);
     when_failed(status, exit);
     when_true(amxd_object_get_type(object) != amxd_object_instance, exit);
 
-    dhcp6_build_pool_data(instance, NULL, false);
+    dhcp6_build_pool_data(object, NULL, false);
 
 exit:
     return status;
