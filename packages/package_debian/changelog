@@ -1,3 +1,9 @@
+dhcpv6s-manager (0.6.9) unstable; urgency=medium
+
+  * fix pool update action
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 18 Nov 2021 14:39:13 +0000
+
 dhcpv6s-manager (0.6.8) unstable; urgency=medium
 
   * extend fix to all parameters
