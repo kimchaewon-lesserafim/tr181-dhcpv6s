@@ -1,3 +1,9 @@
+dhcpv6s-manager (0.6.10) unstable; urgency=medium
+
+  * enable dhcpv6 guest pool by default
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 24 Nov 2021 09:32:38 +0000
+
 dhcpv6s-manager (0.6.9) unstable; urgency=medium
 
   * fix pool update action
