@@ -144,6 +144,7 @@ static int uci_update_pool(UNUSED const char* function_name,
     retval = uci_call("commit", "dhcp", NULL, NULL, NULL, ret);
 exit:
     amxc_var_clean(&result);
+    amxc_var_clean(&uci_args);
     return retval;
 }
 
@@ -161,9 +162,8 @@ static int uci_remove_pool(UNUSED const char* function_name,
     amxc_var_clean(ret);
     retval = uci_call("commit", "dhcp", NULL, NULL, NULL, ret);
 exit:
+    amxc_var_clean(&uci_args);
     return retval;
-
-    return 0;
 }
 
 static void uci_build_pool(const char* alias, const amxc_var_t* section) {
