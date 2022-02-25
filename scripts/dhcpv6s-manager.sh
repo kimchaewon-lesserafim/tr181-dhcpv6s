@@ -1,5 +1,5 @@
 #!/bin/sh
-
+ulimit -c unlimited
 name_s="dhcpv6s-manager"
 name_s_pid="`pgrep ${name_s}`"
 name_c="tr181-dhcpv6client"
