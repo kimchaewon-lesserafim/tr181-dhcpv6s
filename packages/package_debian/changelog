@@ -1,3 +1,9 @@
+dhcpv6s-manager (0.6.12) unstable; urgency=medium
+
+  * Enable core dumps by default
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 25 Feb 2022 10:57:24 +0000
+
 dhcpv6s-manager (0.6.11) unstable; urgency=medium
 
   * variant cleanup

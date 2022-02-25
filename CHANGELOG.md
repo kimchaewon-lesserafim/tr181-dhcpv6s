@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.6.12 - 2022-02-25(10:57:23 +0000)
+
+### Other
+
+- Enable core dumps by default
+
 ## Release v0.6.11 - 2021-11-29(16:25:41 +0000)
 
 ### Fixes
