@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.7.0 - 2022-03-03(12:46:11 +0000)
+
+### New
+
+- [CONFIG] add lcm interface to config
+
 ## Release v0.6.12 - 2022-02-25(10:57:23 +0000)
 
 ### Other

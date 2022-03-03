@@ -1,3 +1,9 @@
+dhcpv6s-manager (0.7.0) unstable; urgency=medium
+
+  * [CONFIG] add lcm interface to config
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 03 Mar 2022 12:46:11 +0000
+
 dhcpv6s-manager (0.6.12) unstable; urgency=medium
 
   * Enable core dumps by default
