@@ -1,0 +1,19 @@
+/**
+ * Default configuration for pool 'lcm'
+ *
+ * This is an example to add an additional pool.
+ * It won't work if the IP.Interface 'lcm' doesn't exist
+ */
+
+%populate {
+    object 'DHCPv6' {
+        object 'Server' {
+            object 'Pool' {
+                instance add('lcm') {
+                    parameter 'Enable' = true;
+                    parameter 'Interface' = "IP.Interface.5.";
+                }
+            }
+        }
+    }
+}
