@@ -18,12 +18,15 @@ case $1 in
             kill ${name_c_pid}
         fi
         ;;
+    debuginfo)
+        ubus-cli "DHCPv6.?"
+        ;;
     restart)
         $0 stop
         sleep 1
         $0 start
         ;;
     *)
-        echo "Usage : $0 [start|boot|stop|restart]"
+        echo "Usage : $0 [start|boot|stop|debuginfo|restart]"
         ;;
 esac
