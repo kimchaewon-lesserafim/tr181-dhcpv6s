@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.8.0 - 2022-05-04(15:12:37 +0000)
+
+### New
+
+- [tr181-dhcpv6s] Interface status listening
+
 ## Release v0.7.1 - 2022-03-24(11:08:13 +0000)
 
 ### Changes
