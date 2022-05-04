@@ -60,7 +60,12 @@
 **
 ****************************************************************************/
 
+#include <stdlib.h>
+
 #include "dhcp6_dm_mngr.h"
+#include "firewall.h"
+
+#define ME "dmmngr"
 
 static void dm_mngr_set_parameters(amxd_trans_t* transaction, amxc_var_t* parameters) {
     amxc_var_for_each(param, parameters) {
@@ -72,7 +77,7 @@ static void dm_mngr_set_parameters(amxd_trans_t* transaction, amxc_var_t* parame
 int dm_mngr_create(amxd_object_t* object,
                    const char* alias,
                    amxc_var_t* parameters,
-                   amxc_var_t* ret) {
+                   UNUSED amxc_var_t* ret) {
     int retval = -1;
     amxd_dm_t* dm = dhcp6_get_dm();
     amxd_trans_t transaction;

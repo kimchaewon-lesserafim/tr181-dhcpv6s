@@ -61,10 +61,12 @@
 ****************************************************************************/
 #include <string.h>
 #include <stdlib.h>
+#include <debug/sahtrace.h>
+#include <debug/sahtrace_macros.h>
 
 #include "dm_dhcp6.h"
 #include "dhcp6_dm_mngr.h"
-#include "firewall.h"
+#include "dhcp6_server_info.h"
 
 #define ME "dm"
 
@@ -78,7 +80,6 @@ amxd_status_t _check_is_empty_or_in(amxd_object_t* object,
 
     status = amxd_action_param_check_is_in(object, param, reason,
                                            args, retval, priv);
-
     if(status != amxd_status_ok) {
         char* input = amxc_var_dyncast(cstring_t, args);
         if((input == NULL) || (*input == 0)) {
@@ -89,183 +90,55 @@ amxd_status_t _check_is_empty_or_in(amxd_object_t* object,
     return status;
 }
 
-static bool dhcp6_pool_object_is_changed(amxd_object_t* object, amxc_var_t* new_values) {
-    int result = 0;
-    bool retval = false;
-
-    amxc_var_for_each(value, new_values) {
-        const char* param_name = amxc_var_key(value);
-        const amxc_var_t* param_value = amxd_object_get_param_value(object, param_name);
-        if(amxc_var_compare(value, param_value, &result) == 0) {
-            if(result != 0) {
-                retval = true;
-                break;
-            }
-        }
-    }
-
-    return retval;
-}
-
-static int dhcp6_build_pool_data(amxd_object_t* pool, const amxc_var_t* event_data, bool remove) {
-    const char* pool_status = NULL;
-    int status = -1;
+static amxd_status_t remove_pool(amxd_object_t* pool) {
+    amxd_status_t status = amxd_status_unknown_error;
+    char* controller = NULL;
     amxc_var_t* params = NULL;
-    char* alias = NULL;
-    char* ptr = NULL;
-    char* interface = NULL;
-    char* iface_alias = NULL;
-    amxd_object_t* server = amxd_dm_findf(dhcp6_get_dm(), "DHCPv6.Server.");
-    bool server_enable = amxd_object_get_value(bool, server, "Enable", NULL);
-    bool enable = amxd_object_get_value(bool, pool, "Enable", NULL);
     amxc_var_t ret;
     amxc_var_t data;
     amxc_var_init(&ret);
     amxc_var_init(&data);
 
+    status = disable_pool(pool);
+    when_failed(status, exit);
+    server_info_clear((server_info_t*) pool->priv);
     amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
-    if(event_data == NULL) {
-        params = amxc_var_add_key(amxc_htable_t, &data, PARAMS, NULL);
-        amxd_object_get_params(pool, params, amxd_dm_access_protected);
-    } else {
-        params = GET_ARG(event_data, "parameters");
-        params = amxc_var_add_key(amxc_htable_t, &data, PARAMS, amxc_var_constcast(amxc_htable_t, params));
-    }
-
-    interface = amxc_var_dyncast(cstring_t, GET_ARG(params, "Interface"));
-    alias = amxc_var_dyncast(cstring_t, GET_ARG(params, "Alias"));
-
-    when_null(alias, exit);
-
-    ptr = strstr(alias, "-");
-    if(ptr != NULL) {
-        *ptr = '_';
-        while((ptr = strstr(ptr, "-"))) {
-            *ptr = '_';
-        }
-        amxc_var_add_key(cstring_t, params, "dhcpv6s181alias", GET_CHAR(params, "Alias"));
-        amxc_var_set(cstring_t, GET_ARG(params, "Alias"), alias);
-    }
-
-    if(!remove) {
-        uint32_t max = 0;
-        if((interface != NULL) && (*interface != 0)) {
-            iface_alias = dm_mngr_get_interface_alias(interface);
-        }
-
-        if(iface_alias == NULL) {
-            amxd_object_set_value(cstring_t, pool, "Interface", "");
-            goto exit;
-        } else {
-            amxc_var_set(cstring_t, GET_ARG(params, "Interface"), iface_alias);
-        }
-        max = dm_mngr_pool_interface_matches(interface);
-        firewall_open_dhcp_port(iface_alias, interface, max);
-    } else {
-        firewall_close_dhcp_port(interface);
-    }
-
-    status = amxm_execute_function(GET_CHAR(params, "Controller"),
+    params = amxc_var_add_key(amxc_htable_t, &data, PARAMS, NULL);
+    amxd_object_get_params(pool, params, amxd_dm_access_protected);
+    status = set_alias(params);
+    when_failed_trace(status, exit, ERROR, "Unable to set alias.");
+    controller = amxd_object_get_value(cstring_t, pool, "Controller", NULL);
+    when_null_trace(controller, exit, ERROR, "Cannot get controller from pool.");
+    status = amxm_execute_function(controller,
                                    MOD_DHCPV6S_UCI,
-                                   remove ? "remove-pool" : "update-pool",
+                                   "remove-pool",
                                    &data,
                                    &ret);
-
 exit:
-    if(!remove) {
-        if(status != 0) {
-            pool_status = "Error_Misconfigured";
-        } else if(server_enable) {
-            if(enable) {
-                pool_status = "Enabled";
-            } else {
-                pool_status = "Disabled";
-            }
-        } else {
-            pool_status = "Disabled";
-        }
-        amxd_object_set_value(cstring_t, pool, "Status", pool_status);
-    }
-
-    free(interface);
-    free(alias);
-    free(iface_alias);
-    amxc_var_clean(&ret);
+    free(controller);
     amxc_var_clean(&data);
+    amxc_var_clean(&ret);
     return status;
 }
 
-void _dhcp6_server_pool_added(UNUSED const char* const event_name,
-                              const amxc_var_t* const event_data,
-                              UNUSED void* const priv) {
-    amxd_object_t* obj = NULL;
-    uint32_t index = GET_UINT32(event_data, "index");
-    const char* path = GET_CHAR(event_data, "path");
-    obj = amxd_dm_findf(dhcp6_get_dm(), "%s.%d", path, index);
-
-    dhcp6_build_pool_data(obj, event_data, false);
-}
-
-amxd_status_t _dhcp6_add_pool(amxd_object_t* object,
-                              amxd_param_t* param,
-                              amxd_action_t reason,
-                              const amxc_var_t* const args,
-                              amxc_var_t* const retval,
-                              void* priv) {
-    amxd_status_t status = amxd_status_ok;
-
-    status = amxd_action_object_add_inst(object, param, reason, args, retval, priv);
-
-    /**
-     * Workaround: default loading don't provide all the parameters,
-     * so have to rely on dm:instance-added event for now.
-     * add-inst wrapper used just to be able to disable the action handlers for now.
-     *
-     * dhcp6_build_pool_data(instance, NULL, false);
-     */
-
-    return status;
-}
-
-amxd_status_t _dhcp6_update_pool(amxd_object_t* object,
+amxd_status_t _dhcp6_remove_pool(amxd_object_t* object,
                                  amxd_param_t* param,
-                                 UNUSED amxd_action_t reason,
+                                 amxd_action_t reason,
                                  const amxc_var_t* const args,
-                                 UNUSED amxc_var_t* const retval,
-                                 UNUSED void* priv) {
-    amxd_status_t status = amxd_status_ok;
-
-    when_false(dhcp6_pool_object_is_changed(object, GET_ARG(args, "parameters")), exit);
-    status = amxd_action_object_write(object, param, reason, args, retval, priv);
-    when_failed(status, exit);
-    when_true(amxd_object_get_type(object) != amxd_object_instance, exit);
-
-    dhcp6_build_pool_data(object, NULL, false);
-
-exit:
-    return status;
-}
-
-amxd_status_t _dhcp6_remove_pool(UNUSED amxd_object_t* object,
-                                 UNUSED amxd_param_t* param,
-                                 UNUSED amxd_action_t reason,
-                                 UNUSED const amxc_var_t* const args,
-                                 UNUSED amxc_var_t* const retval,
-                                 UNUSED void* priv) {
+                                 amxc_var_t* const retval,
+                                 void* priv) {
     amxd_status_t status = amxd_status_ok;
     amxd_object_t* instance = NULL;
     amxc_var_t ret;
     uint32_t index = GET_UINT32(args, "index");
     char* name = amxc_var_dyncast(cstring_t, GET_ARG(args, "name"));
-
     amxc_var_init(&ret);
 
-    status = amxd_action_object_del_inst(object, param, reason, args, retval, priv);
-    when_failed(status, exit);
     instance = amxd_object_get_instance(object, name, index);
-
-    dhcp6_build_pool_data(instance, NULL, true);
-
+    status = remove_pool(instance);
+    when_failed(status, exit);
+    status = amxd_action_object_destroy(object, param, reason, args, retval, priv);
 exit:
+    free(name);
     return status;
 }

@@ -6,9 +6,7 @@
          * @version 1.0
          */
         %persistent object Pool[] {
-            on action add-inst call dhcp6_add_pool;
             on action del-inst call dhcp6_remove_pool;
-            on action write call dhcp6_update_pool;
             on action add-inst call add_ordered_instance;
             on action destroy call remove_ordered_instance;
             /**
@@ -499,4 +497,18 @@
             }
         }
     }
+}
+
+%populate {
+
+    on event "dm:instance-added" call dhcpv6s_pool_added
+        filter 'path == "DHCPv6.Server.Pool."';
+
+    on event "dm:object-changed" call dhcpv6s_enable_changed
+        filter 'path matches "DHCPv6\.Server\.Pool\.[0-9]+\.$" and
+            contains("parameters.Enable")';
+
+    on event "dm:object-changed" call dhcpv6s_interface_changed
+        filter 'path matches "DHCPv6\.Server\.Pool\.[0-9]+\.$" and
+            contains("parameters.Interface")';
 }

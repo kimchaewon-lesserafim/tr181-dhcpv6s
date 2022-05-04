@@ -8,6 +8,7 @@ MOCK_SRCDIR = $(realpath ../common/)
 
 HEADERS = $(wildcard $(INCDIR)/*.h)
 SOURCES = $(wildcard $(SRCDIR)/*.c)
+SOURCES += $(wildcard $(MOCK_SRCDIR)/*.c)
 
 CFLAGS += -Werror -Wall -Wextra -Wno-attributes\
           --std=gnu99 -g3 -Wmissing-declarations \
@@ -20,4 +21,4 @@ CFLAGS += -Werror -Wall -Wextra -Wno-attributes\
 LDFLAGS += -fkeep-inline-functions -fkeep-static-functions \
 		   $(shell pkg-config --libs cmocka) \
 		   -lamxc -lamxp -lamxd -lamxb -lamxo -lamxm \
-		   -lsahtrace -ldl -lpthread
+		   -lsahtrace -ldl -lpthread -lnetmodel

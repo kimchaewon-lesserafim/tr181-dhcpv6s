@@ -80,7 +80,6 @@ char* dm_mngr_get_interface_alias(const char* interface) {
     }
     amxc_string_clean(&path);
     amxc_var_clean(&ret);
-
     return if_alias;
 }
 
@@ -97,9 +96,7 @@ uint32_t dm_mngr_pool_interface_matches(const char* interface) {
 }
 
 void dm_mngr_pool_enable_action_cb(amxd_object_t* object, bool enable) {
-    amxd_object_enable_action_cb(object, action_object_add_inst, _dhcp6_add_pool, enable);
     amxd_object_enable_action_cb(object, action_object_del_inst, _dhcp6_remove_pool, enable);
-    amxd_object_enable_action_cb(object, action_object_write, _dhcp6_update_pool, enable);
 }
 
 int dm_mngr_add_pool(UNUSED const char* func_name,

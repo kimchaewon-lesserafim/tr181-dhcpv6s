@@ -115,8 +115,8 @@ static void translate_tr181_to_uci(amxc_var_t* orig, amxc_var_t* dest) {
             amxc_var_add_key(cstring_t, dest, tr181_translation[i].uci, tmp);
         }
     }
-    if(GET_ARG(orig, "Enable") != NULL) {
-        bool enable = GET_BOOL(orig, "Enable");
+    if(GET_ARG(orig, "StartService") != NULL) {
+        bool enable = GET_BOOL(orig, "StartService");
         amxc_var_add_key(cstring_t, dest, "dhcpv6", enable ? "server" : "disable");
     }
 

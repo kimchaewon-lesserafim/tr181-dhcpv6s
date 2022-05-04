@@ -148,6 +148,8 @@ void firewall_close_dhcp_port(const char* interface) {
         uint32_t instances = GET_UINT32(var, "instances");
         const char* srv_interface = GET_CHAR(var, "interface");
         const char* alias = amxc_var_key(var);
+        amxc_var_init(&args);
+        amxc_var_init(&ret);
 
         if((interface != NULL) &&
            (strcmp(srv_interface, interface) != 0)) {
@@ -158,8 +160,6 @@ void firewall_close_dhcp_port(const char* interface) {
         instances -= 1;
         if(instances == 0) {
             // delete service if interface name is found or if interface == NULL
-            amxc_var_init(&args);
-            amxc_var_init(&ret);
 
             amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
             amxc_var_add_key(cstring_t, &args, "alias", alias);

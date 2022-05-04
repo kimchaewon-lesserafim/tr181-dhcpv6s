@@ -78,21 +78,22 @@
 #include "dhcp6_priv.h"
 #include "dhcp6_dm_mngr.h"
 #include "test_pool_actions.h"
+#include "../common/common_functions.h"
 
 #define DHCPV6S_ODL_DEF "../../odl/dhcpv6s-manager_definition.odl"
 
 static amxd_dm_t dm;
 static amxo_parser_t parser;
 
-int __wrap_amxm_so_open(amxm_shared_object_t** so,
-                        const char* shared_object_name,
-                        const char* const path_to_so);
-
 int __wrap_amxm_execute_function(const char* const shared_object_name,
                                  const char* const module_name,
                                  const char* const func_name,
                                  amxc_var_t* args,
                                  amxc_var_t* ret);
+
+int __wrap_amxm_so_open(amxm_shared_object_t** so,
+                        const char* shared_object_name,
+                        const char* const path_to_so);
 
 int __wrap_amxb_get(amxb_bus_ctx_t* const bus_ctx,
                     const char* object,
@@ -107,20 +108,17 @@ int __wrap_amxb_call(amxb_bus_ctx_t* const bus_ctx,
                      amxc_var_t* ret,
                      int timeout);
 
-int __wrap_amxm_so_open(UNUSED amxm_shared_object_t** so,
-                        const char* shared_object_name,
-                        const char* const path_to_so) {
-    printf("mocking amxm_so_open: %s %s\n", shared_object_name, path_to_so);
+int __wrap_amxm_execute_function(UNUSED const char* const shared_object_name,
+                                 UNUSED const char* const module_name,
+                                 UNUSED const char* const func_name,
+                                 UNUSED amxc_var_t* args,
+                                 UNUSED amxc_var_t* ret) {
     return 0;
 }
 
-int __wrap_amxm_execute_function(UNUSED const char* const shared_object_name,
-                                 UNUSED const char* const module_name,
-                                 const char* const func_name,
-                                 UNUSED amxc_var_t* args,
-                                 UNUSED amxc_var_t* ret) {
-    printf("func_name: %s\n", func_name);
-    function_called();
+int __wrap_amxm_so_open(UNUSED amxm_shared_object_t** so,
+                        UNUSED const char* shared_object_name,
+                        UNUSED const char* const path_to_so) {
     return 0;
 }
 
@@ -150,16 +148,7 @@ int __wrap_amxb_call(UNUSED amxb_bus_ctx_t* const bus_ctx,
                      UNUSED amxc_var_t* args,
                      UNUSED amxc_var_t* ret,
                      UNUSED int timeout) {
-    function_called();
     return 0;
-}
-
-static void handle_events(void) {
-    printf("Handling events ");
-    while(amxp_signal_read() == 0) {
-        printf(".");
-    }
-    printf("\n");
 }
 
 int test_setup(UNUSED void** state) {
@@ -171,10 +160,7 @@ int test_setup(UNUSED void** state) {
     root_obj = amxd_dm_get_root(&dm);
     assert_non_null(root_obj);
 
-    assert_int_equal(amxo_resolver_ftab_add(&parser, "dhcp6_add_pool",
-                                            AMXO_FUNC(_dhcp6_add_pool)), 0);
-    assert_int_equal(amxo_resolver_ftab_add(&parser, "dhcp6_server_pool_added",
-                                            AMXO_FUNC(_dhcp6_server_pool_added)), 0);
+    resolver_add_all_functions(&parser);
 
     assert_int_equal(amxo_parser_parse_file(&parser, DHCPV6S_ODL_DEF, root_obj), 0);
 
@@ -193,11 +179,6 @@ int test_teardown(UNUSED void** state) {
 void test_add_del_pool_from_dm(UNUSED void** state) {
     amxd_trans_t trans;
 
-    expect_function_call(__wrap_amxm_execute_function);
-    expect_function_call(__wrap_amxb_call);
-    expect_function_call(__wrap_amxm_execute_function);
-    expect_function_call(__wrap_amxb_call);
-
     assert_int_equal(_dhcp6_main(0, &dm, &parser), 0);
 
     amxd_trans_init(&trans);
@@ -205,6 +186,14 @@ void test_add_del_pool_from_dm(UNUSED void** state) {
     amxd_trans_add_inst(&trans, 0, "dummypool");
     amxd_trans_set_value(cstring_t, &trans, "Interface", "IP.Interface.3.");
     amxd_trans_set_value(bool, &trans, "Enable", true);
+    assert_int_equal(amxd_trans_apply(&trans, &dm), amxd_status_ok);
+    handle_events();
+
+    amxd_trans_clean(&trans);
+    amxd_trans_init(&trans);
+
+    amxd_trans_select_pathf(&trans, "DHCPv6.Server.Pool.");
+    amxd_trans_del_inst(&trans, 0, "dummypool");
     assert_int_equal(amxd_trans_apply(&trans, &dm), amxd_status_ok);
     handle_events();
 

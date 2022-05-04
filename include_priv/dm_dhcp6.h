@@ -78,23 +78,17 @@ extern "C" {
 #define POOL_NAME       "pool-name"
 #define PARAMS          "parameters"
 
-void _dhcp6_server_pool_added(const char* const event_name,
-                              const amxc_var_t* const event_data,
-                              void* const priv);
+void _dhcpv6s_pool_added(const char* const event_name,
+                         const amxc_var_t* const event_data,
+                         void* const priv);
 
-amxd_status_t _dhcp6_add_pool(amxd_object_t* object,
-                              amxd_param_t* param,
-                              amxd_action_t reason,
-                              const amxc_var_t* const args,
-                              amxc_var_t* const retval,
-                              void* priv);
+void _dhcpv6s_enable_changed(const char* const event_name,
+                             const amxc_var_t* const event_data,
+                             void* const priv);
 
-amxd_status_t _dhcp6_update_pool(amxd_object_t* object,
-                                 amxd_param_t* param,
-                                 amxd_action_t reason,
-                                 const amxc_var_t* const args,
-                                 amxc_var_t* const retval,
-                                 void* priv);
+void _dhcpv6s_interface_changed(const char* const event_name,
+                                const amxc_var_t* const event_data,
+                                void* const priv);
 
 amxd_status_t _dhcp6_remove_pool(amxd_object_t* object,
                                  amxd_param_t* param,
@@ -109,6 +103,7 @@ amxd_status_t _check_is_empty_or_in(amxd_object_t* object,
                                     const amxc_var_t* const args,
                                     amxc_var_t* const retval,
                                     void* priv);
+
 #ifdef __cplusplus
 }
 #endif

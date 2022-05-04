@@ -9,8 +9,3 @@
 }
 
 include "server/dhcpv6s-manager-server.odl";
-
-%populate {
-    on event "dm:instance-added" call dhcp6_server_pool_added
-        filter 'path == "DHCPv6.Server.Pool."';
-}
