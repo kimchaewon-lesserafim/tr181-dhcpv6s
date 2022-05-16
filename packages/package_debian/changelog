@@ -1,3 +1,9 @@
+dhcpv6s-manager (0.8.1) unstable; urgency=medium
+
+  * [tr181-dhcpv6s] IPv6Prefix listening [add]
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 16 May 2022 06:11:18 +0000
+
 dhcpv6s-manager (0.8.0) unstable; urgency=medium
 
   * [tr181-dhcpv6s] Interface status listening

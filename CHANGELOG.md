@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.8.1 - 2022-05-16(06:11:18 +0000)
+
+### Other
+
+- [tr181-dhcpv6s] IPv6Prefix listening [add]
+
 ## Release v0.8.0 - 2022-05-04(15:12:37 +0000)
 
 ### New
