@@ -70,6 +70,18 @@
 
 #define ME "dm"
 
+/**
+ * @brief
+ * Check if the given data is empty or in in a given list.
+ *
+ * @param object The pool object.
+ * @param param NULL
+ * @param reason The action identifier.
+ * @param args The given string to check.
+ * @param retval Variant to store the result of the action.
+ * @param priv List to find the string in.
+ * @return amxd_status_ok if the action is successful.
+ */
 amxd_status_t _check_is_empty_or_in(amxd_object_t* object,
                                     amxd_param_t* param,
                                     amxd_action_t reason,
@@ -77,6 +89,7 @@ amxd_status_t _check_is_empty_or_in(amxd_object_t* object,
                                     amxc_var_t* const retval,
                                     void* priv) {
     amxd_status_t status = amxd_status_unknown_error;
+    SAH_TRACEZ_INFO(ME, "In check_is_empty_or_in function.");
 
     status = amxd_action_param_check_is_in(object, param, reason,
                                            args, retval, priv);
@@ -90,21 +103,60 @@ amxd_status_t _check_is_empty_or_in(amxd_object_t* object,
     return status;
 }
 
+amxd_status_t _check_interface_is_empty_or_exist(UNUSED amxd_object_t* object,
+                                                 UNUSED amxd_param_t* param,
+                                                 amxd_action_t reason,
+                                                 const amxc_var_t* const args,
+                                                 UNUSED amxc_var_t* const retval,
+                                                 UNUSED void* priv) {
+    amxd_status_t status = amxd_status_unknown_error;
+    const char* intf_path = NULL;
+
+    SAH_TRACEZ_INFO(ME, "In validating pool IP interface action handler function.");
+
+    when_true_status(reason != action_param_validate,
+                     exit,
+                     status = amxd_status_function_not_implemented);
+
+    when_null_trace(args, exit, ERROR, "Cannot get the data of the pool to remove.");
+
+    intf_path = GET_CHAR(args, NULL);
+    when_null_trace(intf_path, exit, ERROR, "Cannot get object interface path.");
+    if((*intf_path == '\0') || (dm_mngr_get_interface_alias(intf_path) != NULL)) {
+        status = amxd_status_ok;
+    }
+exit:
+    return status;
+}
+
+/**
+ * @brief
+ * Clean all the data and update th UCI file when a pool is removed.
+ *
+ * @param pool The pool which is going to be removed.
+ * @return amxd_status_ok if the pool can be removed.
+ */
 static amxd_status_t remove_pool(amxd_object_t* pool) {
     amxd_status_t status = amxd_status_unknown_error;
     char* controller = NULL;
     amxc_var_t* params = NULL;
     amxc_var_t ret;
     amxc_var_t data;
+
+    when_null_trace(pool, exit, ERROR, "Cannot get pool data.");
+
     amxc_var_init(&ret);
     amxc_var_init(&data);
 
     status = disable_pool(pool);
-    when_failed(status, exit);
+    when_failed_trace(status, exit, ERROR, "Unable to disable pool.");
     server_info_clear((server_info_t*) pool->priv);
+
     amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
     params = amxc_var_add_key(amxc_htable_t, &data, PARAMS, NULL);
-    amxd_object_get_params(pool, params, amxd_dm_access_protected);
+    when_null_trace(params, exit, ERROR, "Unable to set parameter to data variant.");
+    status = amxd_object_get_params(pool, params, amxd_dm_access_protected);
+    when_failed_trace(status, exit, ERROR, "Cannot get parameter from pool object.");
     status = set_alias(params);
     when_failed_trace(status, exit, ERROR, "Unable to set alias.");
     controller = amxd_object_get_value(cstring_t, pool, "Controller", NULL);
@@ -114,13 +166,26 @@ static amxd_status_t remove_pool(amxd_object_t* pool) {
                                    "remove-pool",
                                    &data,
                                    &ret);
+    when_failed_trace(status, exit, ERROR, "Unable to remove pool from controller.");
 exit:
-    free(controller);
     amxc_var_clean(&data);
     amxc_var_clean(&ret);
+    free(controller);
     return status;
 }
 
+/**
+ * @brief
+ * Remove a pool from the DHCPv6.Server object.
+ *
+ * @param object The DHCPv6.Server object.
+ * @param param NULL
+ * @param reason The action identifier.
+ * @param args The data of the pool to remove.
+ * @param retval Variant to store the result of the action.
+ * @param priv NULL
+ * @return amxd_status_ok if the pool was successfully removed.
+ */
 amxd_status_t _dhcp6_remove_pool(amxd_object_t* object,
                                  amxd_param_t* param,
                                  amxd_action_t reason,
@@ -129,16 +194,22 @@ amxd_status_t _dhcp6_remove_pool(amxd_object_t* object,
                                  void* priv) {
     amxd_status_t status = amxd_status_ok;
     amxd_object_t* instance = NULL;
-    amxc_var_t ret;
-    uint32_t index = GET_UINT32(args, "index");
-    char* name = amxc_var_dyncast(cstring_t, GET_ARG(args, "name"));
-    amxc_var_init(&ret);
+    const char* name = NULL;
 
-    instance = amxd_object_get_instance(object, name, index);
+    SAH_TRACEZ_INFO(ME, "In removing pool action handler function.");
+
+    when_null_trace(args, exit, ERROR, "Cannot get the data of the pool to remove.");
+    when_null_trace(object, exit, ERROR, "Cannot get DHCPv6.Server object.");
+
+    name = GET_CHAR(args, "name");
+    when_null_trace(name, exit, ERROR, "Cannot get object name.");
+
+    instance = amxd_object_get_instance(object, name, 0);
+    when_null_trace(instance, exit, ERROR, "Cannot get pool instance to delete.");
     status = remove_pool(instance);
-    when_failed(status, exit);
+    when_failed_trace(status, exit, ERROR, "Unable to remove pool configuration.");
     status = amxd_action_object_destroy(object, param, reason, args, retval, priv);
+    when_failed_trace(status, exit, ERROR, "Unable to remove pool instance");
 exit:
-    free(name);
     return status;
 }

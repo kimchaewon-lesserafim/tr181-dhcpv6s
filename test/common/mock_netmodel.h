@@ -72,6 +72,18 @@ netmodel_query_t* __wrap_netmodel_openQuery_isUp(const char* intf,
                                                  amxp_slot_fn_t handler,
                                                  void* userdata);
 
+netmodel_query_t* __wrap_netmodel_openQuery_getIPv6Prefixes(const char* intf,
+                                                            const char* subscriber,
+                                                            const char* flag,
+                                                            const char* traverse,
+                                                            amxp_slot_fn_t handler,
+                                                            void* userdata);
+
+bool __wrap_netmodel_hasFlag(const char* intf,
+                             const char* flag,
+                             const char* condition,
+                             const char* traverse);
+
 void __wrap_netmodel_closeQuery(netmodel_query_t* query);
 
 #endif // __MOCK_NETMODEL_H__

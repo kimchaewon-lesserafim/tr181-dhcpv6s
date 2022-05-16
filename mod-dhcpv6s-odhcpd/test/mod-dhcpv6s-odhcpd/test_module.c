@@ -143,7 +143,6 @@ int __wrap_amxm_execute_function(UNUSED const char* const shared_object_name,
                                  UNUSED const char* const func_name,
                                  UNUSED amxc_var_t* args,
                                  UNUSED amxc_var_t* ret) {
-    amxc_var_dump(args, STDOUT_FILENO);
     function_called();
     return 0;
 }

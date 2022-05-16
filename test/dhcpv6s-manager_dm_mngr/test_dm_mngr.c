@@ -173,11 +173,8 @@ static void dummy_build_leases(amxc_var_t* leases, const char* address, const ch
 }
 
 static void handle_events(void) {
-    printf("Handling events ");
     while(amxp_signal_read() == 0) {
-        printf(".");
     }
-    printf("\n");
 }
 
 int test_setup(UNUSED void** state) {

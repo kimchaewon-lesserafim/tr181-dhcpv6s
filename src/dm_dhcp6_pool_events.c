@@ -72,49 +72,67 @@
 
 #define ME "dm"
 
+/**
+ * @brief
+ * Set the alias parameter to be compatible with uci alias.
+ *
+ * @param params The htable variant with an Alias filed to be changed.
+ * @return amxd_status_ok if the Alias filed is correctly changed.
+ */
 amxd_status_t set_alias(amxc_var_t* params) {
-    amxd_status_t status = amxd_status_unknown_error;
-    char* alias = NULL;
-    char* ptr = NULL;
+    int status = -1;
+    const char* alias = NULL;
+    amxc_string_t alias_string;
 
-    when_null(params, exit);
+    when_null_trace(params, exit, ERROR, "Cannot get parameter htable.");
 
-    alias = amxc_var_dyncast(cstring_t, GET_ARG(params, "Alias"));
-    when_null_trace(alias, exit, ERROR, "Unable to get Alias.");
-    ptr = strstr(alias, "-");
-    if(ptr != NULL) {
-        *ptr = '_';
-        while((ptr = strstr(ptr, "-"))) {
-            *ptr = '_';
-        }
-        amxc_var_add_key(cstring_t, params, "dhcpv6s181alias", GET_CHAR(params, "Alias"));
-        amxc_var_set(cstring_t, GET_ARG(params, "Alias"), alias);
-    }
+    alias = GET_CHAR(params, "Alias");
+    when_null_trace(alias, exit, ERROR, "Unable to get Alias from parameter.");
+
+    amxc_string_init(&alias_string, 0);
+    amxc_string_set(&alias_string, alias);
+    amxc_string_replace(&alias_string, "-", "_", UINT32_MAX);
+
+    amxc_var_add_key(cstring_t, params, "dhcpv6s181alias", alias);
+    status = amxc_var_push_amxc_string_t(GET_ARG(params, "Alias"), &alias_string);
+    when_failed_trace(status, exit, ERROR, "Unable to push alias in parameters.");
+
     status = amxd_status_ok;
 exit:
-    free(alias);
+    amxc_string_clean(&alias_string);
     return status;
 }
 
+/**
+ * @brief
+ * Set the pool status in the data model and uci config.
+ *
+ * @param pool The pool amxd object with the status to be update.
+ * @return amxd_status_ok if every status have been updated.
+ */
 amxd_status_t sync_pool_status(amxd_object_t* pool) {
     amxd_status_t status = amxd_status_unknown_error;
-    server_info_t* info = (server_info_t*) pool->priv;
+    server_info_t* info = NULL;
     char* controller = NULL;
     amxc_var_t* params = NULL;
     amxc_var_t ret;
     amxc_var_t data;
+
+    when_null_trace(pool, exit, ERROR, "Cannot get pool object.");
+    info = (server_info_t*) pool->priv;
+    when_null_trace(info, exit, ERROR, "Cannot get private server info from pool.");
+
     amxc_var_init(&ret);
     amxc_var_init(&data);
 
-    when_null(pool, exit);
-    when_null_trace(info, exit, ERROR, "Cannot get controller from pool.");
-
     amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
     params = amxc_var_add_key(amxc_htable_t, &data, PARAMS, NULL);
+    when_null_trace(params, exit, ERROR, "Unable to add parameters key to data.");
     amxd_object_get_params(pool, params, amxd_dm_access_protected);
     status = set_alias(params);
     when_failed_trace(status, exit, ERROR, "Unable to set alias.");
     amxc_var_add_key(bool, params, "StartService", (info->flags.all_flags & INFO_FLAG_START_SERVICE) == INFO_FLAG_START_SERVICE);
+    amxc_var_add_key(cstring_t, params, "Interface", info->intf_path);
     controller = amxd_object_get_value(cstring_t, info->obj, "Controller", NULL);
     when_null_trace(controller, exit, ERROR, "Cannot get controller from pool.");
     status = amxm_execute_function(controller,
@@ -140,31 +158,41 @@ exit:
     return status;
 }
 
+/**
+ * @brief
+ * Set up the server information private data and configure the pool to be enable.
+ *
+ * @param pool The amxd pool object.
+ * @return amxd_status_ok if everything is well configured
+ */
 amxd_status_t enable_pool(amxd_object_t* pool) {
     amxd_status_t status = amxd_status_ok;
     char* interface = NULL;
     char* iface_alias = NULL;
     server_info_t* info = NULL;
+    uint32_t max = 0;
 
-    if(info == NULL) {
+    when_null_trace(pool, exit, ERROR, "Cannot get pool object.");
+
+    if(pool->priv == NULL) {
         server_info_create(pool);
     }
+
     info = (server_info_t*) pool->priv;
+    when_null_trace(info, exit, ERROR, "Cannot get server info from pool object.");
     info->flags.bit.enable = 1;
     interface = amxd_object_get_value(cstring_t, pool, "Interface", NULL);
     when_null_trace(interface, exit, ERROR, "Cannot get interface from pool.");
-    uint32_t max = 0;
-    if(*interface != 0) {
-        iface_alias = dm_mngr_get_interface_alias(interface);
-    }
-    if(iface_alias == NULL) {
-        amxd_object_set_value(cstring_t, pool, "Interface", "");
-        info->flags.bit.intf_exist = 0;
-    } else {
-        max = dm_mngr_pool_interface_matches(interface);
-        firewall_open_dhcp_port(iface_alias, interface, max);
+    if(*interface != '\0') {
         info->flags.bit.intf_exist = 1;
+        iface_alias = dm_mngr_get_interface_alias(interface);
+        max = dm_mngr_pool_interface_matches(interface);
+        status = firewall_open_dhcp_port(iface_alias, interface, max);
+        when_failed_trace(status, exit, WARNING, "Unable to open firewall dhcp port");
         server_info_enable(pool);
+    } else {
+        info->flags.bit.intf_exist = 0;
+        sync_pool_status(pool);
     }
 exit:
     free(interface);
@@ -172,16 +200,24 @@ exit:
     return status;
 }
 
+/**
+ * @brief
+ * Clear the server information private data and configure the pool to be disable.
+ *
+ * @param pool The amxd pool object.
+ * @return amxd_status_ok if everything for the pool is close.
+ */
 amxd_status_t disable_pool(amxd_object_t* pool) {
     amxd_status_t status = amxd_status_unknown_error;
     server_info_t* info = NULL;
     char* interface = NULL;
 
+    when_null_trace(pool, exit, ERROR, "Cannot get pool object.");
     if(pool->priv == NULL) {
         server_info_create(pool);
     }
     info = (server_info_t*) pool->priv;
-    when_null_trace(info, exit, ERROR, "Cannot get info.");
+    when_null_trace(info, exit, ERROR, "Cannot get server info from pool object.");
     info->flags.bit.enable = 0;
     interface = amxd_object_get_value(cstring_t, pool, "Interface", NULL);
     when_null_trace(interface, exit, ERROR, "Cannot get interface from pool.");
@@ -189,20 +225,34 @@ amxd_status_t disable_pool(amxd_object_t* pool) {
     server_info_disable(pool);
     info->flags.all_flags = 0;
     status = sync_pool_status(pool);
+    when_failed_trace(status, exit, ERROR, "Cannot sync status.");
 exit:
     free(interface);
     return status;
 }
 
+/**
+ * @brief
+ * Event handler function when there is a modification to the enable field of a pool.
+ *
+ * @param event_name Name of the event send to the object, not used.
+ * @param event_data data from the called event.
+ * @param priv Additionnal arguments, not used.
+ */
 void _dhcpv6s_enable_changed(UNUSED const char* const event_name,
                              const amxc_var_t* const event_data,
                              UNUSED void* const priv) {
     bool enable = false;
     amxd_status_t status = amxd_status_unknown_error;
-    amxd_dm_t* dm = dhcp6_get_dm();
-    amxd_object_t* obj = amxd_dm_signal_get_object(dm, event_data);
+    amxd_dm_t* dm = NULL;
+    amxd_object_t* obj = NULL;
 
-    when_null_trace(obj, exit, ERROR, "Cannot get object");
+    SAH_TRACEZ_INFO(ME, "In enable_changed handler event function.");
+
+    dm = dhcp6_get_dm();
+    when_null_trace(dm, exit, ERROR, "Cannot get DHCPv6 data model object.");
+    obj = amxd_dm_signal_get_object(dm, event_data);
+    when_null_trace(obj, exit, ERROR, "Unable to get the modified pool object.");
     enable = amxd_object_get_value(bool, obj, "Enable", NULL);
     status = enable ? enable_pool(obj) : disable_pool(obj);
     when_failed_trace(status, exit, ERROR, "Unable to enable or disable pool.");
@@ -210,33 +260,69 @@ exit:
     return;
 }
 
+/**
+ * @brief
+ * Event handler function when the Interface field of the pool change.
+ *
+ * @param event_name Name of the event send to the object, not used.
+ * @param event_data data from the called event.
+ * @param priv Additionnal arguments, not used.
+ */
 void _dhcpv6s_interface_changed(UNUSED const char* const event_name,
                                 const amxc_var_t* const event_data,
                                 UNUSED void* const priv) {
     amxd_status_t status = amxd_status_unknown_error;
-    amxd_dm_t* dm = dhcp6_get_dm();
-    amxd_object_t* obj = amxd_dm_signal_get_object(dm, event_data);
+    bool enable = false;
+    amxd_dm_t* dm = NULL;
+    amxd_object_t* obj = NULL;
 
-    when_null_trace(obj, exit, ERROR, "Cannot get object");
+    SAH_TRACEZ_INFO(ME, "In interface_changed event handler function.");
+
+    dm = dhcp6_get_dm();
+    when_null_trace(dm, exit, ERROR, "Cannot get DHCPv6 data model.");
+    obj = amxd_dm_signal_get_object(dm, event_data);
+    when_null_trace(obj, exit, ERROR, "Cannot get pool object.");
+
     status = disable_pool(obj);
     when_failed_trace(status, exit, ERROR, "Unable to disable pool.");
-    bool enable = amxd_object_get_value(bool, obj, "Enable", NULL);
+    enable = amxd_object_get_value(bool, obj, "Enable", NULL);
     status = enable ? enable_pool(obj) : disable_pool(obj);
     when_failed_trace(status, exit, ERROR, "Unable to enable or disable pool.");
 exit:
     return;
 }
 
+/**
+ * @brief
+ * Handler event when a new pool is added to the DHCPv6.Server data model.
+ *
+ * @param event_name Name of the event send to the object, not used.
+ * @param event_data data from the called event.
+ * @param priv Additionnal arguments, not used.
+ */
 void _dhcpv6s_pool_added(UNUSED const char* const event_name,
                          const amxc_var_t* const event_data,
                          UNUSED void* const priv) {
     amxd_status_t status = amxd_status_unknown_error;
-    amxd_dm_t* dm = dhcp6_get_dm();
-    amxd_object_t* templ = amxd_dm_signal_get_object(dm, event_data);
-    amxd_object_t* obj = amxd_object_get_instance(templ, NULL, GET_UINT32(event_data, "index"));
+    bool enable = false;
+    amxd_dm_t* dm = NULL;
+    amxd_object_t* templ = NULL;
+    amxd_object_t* obj = NULL;
+    const char* name = NULL;
 
-    when_null_trace(obj, exit, ERROR, "Cannot get object.");
-    bool enable = amxd_object_get_value(bool, obj, "Enable", NULL);
+    SAH_TRACEZ_INFO(ME, "In pool_added event handler function.");
+
+    name = GET_CHAR(event_data, "name");
+    when_null_trace(name, exit, ERROR, "Cannot get object name.");
+
+    dm = dhcp6_get_dm();
+    when_null_trace(dm, exit, ERROR, "Cannot get DHCPv6 data model.");
+    templ = amxd_dm_signal_get_object(dm, event_data);
+    when_null_trace(templ, exit, ERROR, "Cannot get template for pool object.");
+    obj = amxd_object_get_instance(templ, name, 0);
+    when_null_trace(obj, exit, ERROR, "Cannot get pool object.");
+
+    enable = amxd_object_get_value(bool, obj, "Enable", NULL);
     status = enable ? enable_pool(obj) : disable_pool(obj);
     when_failed_trace(status, exit, ERROR, "Unable to enable or disable pool.");
 exit:

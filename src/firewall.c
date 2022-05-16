@@ -60,6 +60,7 @@
 **
 ****************************************************************************/
 #include "firewall.h"
+#include <stdio.h>
 
 // sahtrace
 #define ME "firewall"
@@ -141,7 +142,6 @@ void firewall_close_dhcp_port(const char* interface) {
     SAH_TRACEZ_INFO(ME, "closing firewall port %d for %s", DHCP6_SERVER_PORT,
                     (interface == NULL) ? "all interfaces" : interface);
 
-
     amxc_var_for_each(var, services) {
         amxc_var_t args;
         amxc_var_t ret;
@@ -163,7 +163,6 @@ void firewall_close_dhcp_port(const char* interface) {
 
             amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
             amxc_var_add_key(cstring_t, &args, "alias", alias);
-
             if(AMXB_STATUS_OK != amxb_call(get_bus(), FIREWALL_OBJECT, "deleteService", &args, &ret, 5)) {
                 SAH_TRACEZ_ERROR(ME, "failed to remove firewall service[%s]", alias);
                 goto loop;

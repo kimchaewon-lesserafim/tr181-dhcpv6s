@@ -66,21 +66,35 @@
 #include <debug/sahtrace.h>
 #include <debug/sahtrace_macros.h>
 
+#include <amxc/amxc_variant.h>
+#include <amxc/amxc_lqueue.h>
+#include <amxp/amxp_signal.h>
+#include <amxd/amxd_transaction.h>
+
 #include "dhcp6_server_info.h"
 #include "dm_dhcp6.h"
 #include "dhcp6_priv.h"
 
 #define ME "dhcpv6s"
 
+/**
+ * @brief
+ * Callback function for the isUp query. Will update the Status of the pool.
+ *
+ * @param sig_name Signal name, not used.
+ * @param data Boolean value, 1 if the interface is UP, 0 elsewhere.
+ * @param priv Private server_info_t corresponding to the pool which is registered to the interface.
+ */
 static void interface_changed_state_cb(UNUSED const char* const sig_name,
                                        const amxc_var_t* const data,
                                        void* const priv) {
     bool is_up = 0;
     server_info_t* info = (server_info_t*) priv;
+    SAH_TRACEZ_INFO(ME, "Callback function for isUp query called.");
 
-    when_null(data, exit);
-    when_null(info, exit);
-    when_null(info->obj, exit);
+    when_null_trace(data, exit, ERROR, "Data is null.");
+    when_null_trace(info, exit, ERROR, "Unable to retrieve info for the pool.");
+    when_null_trace(info->obj, exit, ERROR, "Unable to retrieve the pool object.");
 
     is_up = amxc_var_dyncast(bool, data);
     info->flags.bit.intf_up = is_up;
@@ -89,10 +103,88 @@ exit:
     return;
 }
 
+/**
+ * @brief
+ * Callback function for the getIPv6Prefixes query.
+ *
+ * @param sig_name Signal name, not used.
+ * @param data List of IPv6 prefixes for an IP interface.
+ * @param priv Private server_info_t corresponding to the pool which is registered to the interface.
+ */
+static void interface_prefix_list_cb(UNUSED const char* const sig_name,
+                                     const amxc_var_t* const data,
+                                     void* const priv) {
+    amxd_status_t status = amxd_status_unknown_error;
+    bool upstream = false;
+    server_info_t* info = (server_info_t*) priv;
+    amxd_trans_t trans;
+    amxc_string_t iana_prefix;
+    amxc_string_t iapd_prefix;
+    const char* iana_sep = "";
+    const char* iapd_sep = "";
+
+    SAH_TRACEZ_INFO(ME, "Callback function for getIPv6Prefixes query called.");
+
+    when_null_trace(data, exit, ERROR, "No data given.");
+    when_null_trace(info, exit, ERROR, "Cannot get server info data.");
+    when_null_trace(info->intf_path, exit, ERROR, "Cannot get interface path from server info data.");
+
+    amxc_string_init(&iana_prefix, MAX_PREFIXES_LENGTH);
+    amxc_string_init(&iapd_prefix, MAX_PREFIXES_LENGTH);
+
+    upstream = netmodel_hasFlag(info->intf_path, "upstream", NULL, netmodel_traverse_down);
+
+    amxc_var_for_each(prefix_entry, data) {
+
+        const char* origin = GET_CHAR(prefix_entry, "Origin");
+        const char* prefix = GET_CHAR(prefix_entry, "Prefix");
+
+        if((origin != NULL) && (prefix != NULL)) {
+            if(upstream) {
+                if((strcmp(origin, "Child") == 0) || (strcmp(origin, "AutoConfigured") == 0)) {
+                    amxc_string_appendf(&iana_prefix, "%s%s", iana_sep, prefix);
+                    iana_sep = ",";
+                }
+                if((strcmp(origin, "PrefixDelegation") == 0) || (strcmp(origin, "AutoConfigured") == 0)) {
+                    amxc_string_appendf(&iapd_prefix, "%s%s", iapd_sep, prefix);
+                    iapd_sep = ",";
+                }
+            } else {
+                if((strcmp(origin, "Child") == 0) || (strcmp(origin, "AutoConfigured") == 0)) {
+                    amxc_string_appendf(&iapd_prefix, "%s%s", iapd_sep, prefix);
+                    iapd_sep = ",";
+                }
+            }
+        }
+    }
+
+    amxd_trans_init(&trans);
+    amxd_trans_select_object(&trans, info->obj);
+    amxd_trans_set_value(csv_string_t, &trans, "IANAPrefixes", amxc_string_get(&iana_prefix, 0));
+    amxd_trans_set_value(csv_string_t, &trans, "IAPDPrefixes", amxc_string_get(&iapd_prefix, 0));
+    status = amxd_trans_apply(&trans, dhcp6_get_dm());
+    when_failed_trace(status, exit, ERROR, "Unable to apply transaction.");
+
+exit:
+    amxc_string_clean(&iana_prefix);
+    amxc_string_clean(&iapd_prefix);
+    amxd_trans_clean(&trans);
+    return;
+}
+
+/**
+ * @brief
+ * Clear the data allocated in a server_info structure
+ *
+ * @param info The server_info data to clear.
+ */
 void server_info_clear(server_info_t* info) {
-    when_null(info, exit);
+    when_null_trace(info, exit, WARNING, "Info given is null");
     if(info->q_state != NULL) {
         netmodel_closeQuery(info->q_state);
+    }
+    if(info->q_prefix != NULL) {
+        netmodel_closeQuery(info->q_prefix);
     }
     if(info->obj != NULL) {
         info->obj->priv = NULL;
@@ -103,45 +195,76 @@ exit:
     return;
 }
 
+/**
+ * @brief
+ * Disable the subscription to queries and remove the interface path from local private data.
+ *
+ * @param obj The amxd pool object.
+ */
 void server_info_disable(amxd_object_t* obj) {
     server_info_t* info = NULL;
-    when_null(obj, exit);
-    when_null(obj->priv, exit);
+
+    SAH_TRACEZ_INFO(ME, "Disabling NetModel query subscription.");
+
+    when_null_trace(obj, exit, ERROR, "No pool object given.");
+    when_null_trace(obj->priv, exit, ERROR, "Cannot get the private server info from pool object.");
     info = (server_info_t*) obj->priv;
 
     if(info->q_state != NULL) {
         netmodel_closeQuery(info->q_state);
         info->q_state = NULL;
     }
-    if(info->intf_path != NULL) {
-        free(info->intf_path);
-        info->intf_path = NULL;
+    if(info->q_prefix != NULL) {
+        netmodel_closeQuery(info->q_prefix);
+        info->q_prefix = NULL;
     }
+    free(info->intf_path);
+    info->intf_path = NULL;
 exit:
     return;
 }
 
-void server_info_enable(amxd_object_t* obj) {
+/**
+ * @brief
+ * Open all netmodel queries for the dhcpv6 server
+ *
+ * @param obj The dhcpv6 pool server amxd object.
+ */
+static void server_info_open_queries(amxd_object_t* obj) {
     server_info_t* info = NULL;
-    char* intf_path = NULL;
-    when_null(obj, exit);
-    when_null(obj->priv, exit);
+
+    when_null_trace(obj, exit, ERROR, "Cannot get the pool object.");
+    when_null_trace(obj->priv, exit, ERROR, "Cannot get private server info data from pool object.");
     info = (server_info_t*) obj->priv;
 
-    intf_path = amxd_object_get_value(cstring_t, obj, "Interface", NULL);
-    if(info->intf_path == NULL) {
-        info->intf_path = intf_path;
-    } else {
-        free(info->intf_path);
-        info->intf_path = intf_path;
+    if(info->q_state != NULL) {
+        netmodel_closeQuery(info->q_state);
+        info->q_state = NULL;
     }
     info->q_state = netmodel_openQuery_isUp((const char*) info->intf_path,
                                             "dhcp6s-manager",
                                             NULL,
-                                            "this",
+                                            netmodel_traverse_down,
                                             interface_changed_state_cb,
                                             (void*) info);
     if(info->q_state != NULL) {
+        SAH_TRACEZ_INFO(ME, "Successfully added a query to netmodel, for intf %s",
+                        info->intf_path);
+    } else {
+        SAH_TRACEZ_ERROR(ME, "Failed to add a query to netmodel");
+    }
+
+    if(info->q_prefix != NULL) {
+        netmodel_closeQuery(info->q_prefix);
+        info->q_prefix = NULL;
+    }
+    info->q_prefix = netmodel_openQuery_getIPv6Prefixes((const char*) info->intf_path,
+                                                        "dhcp6s-manager",
+                                                        NULL,
+                                                        netmodel_traverse_down,
+                                                        interface_prefix_list_cb,
+                                                        (void*) info);
+    if(info->q_prefix != NULL) {
         SAH_TRACEZ_INFO(ME, "Successfully added a query to netmodel, for intf %s",
                         info->intf_path);
     } else {
@@ -151,12 +274,45 @@ exit:
     return;
 }
 
+/**
+ * @brief
+ * Subscribe to netmodel queries and initialise the interface path in the private data of the model.
+ *
+ * @param obj The amxd pool object.
+ */
+void server_info_enable(amxd_object_t* obj) {
+    server_info_t* info = NULL;
+    char* intf_path = NULL;
+
+    SAH_TRACEZ_INFO(ME, "Enabling NetModel query subscription.");
+
+    when_null_trace(obj, exit, ERROR, "Cannot get the pool object.");
+    when_null_trace(obj->priv, exit, ERROR, "Cannot get private server info data from pool object.");
+    info = (server_info_t*) obj->priv;
+
+    intf_path = amxd_object_get_value(cstring_t, obj, "Interface", NULL);
+    when_null_trace(intf_path, exit, ERROR, "Cannot get the interface entry from the pool object.");
+    free(info->intf_path);
+    info->intf_path = intf_path;
+    server_info_open_queries(obj);
+exit:
+    return;
+}
+
+/**
+ * @brief
+ * Allocate memory for private server info data to a pool object.
+ *
+ * @param obj The pool object.
+ */
 void server_info_create(amxd_object_t* obj) {
     server_info_t* info = NULL;
 
     info = (server_info_t*) calloc(1, sizeof(server_info_t));
+    when_null_trace(info, exit, ERROR, "Cannot allocate memory for private data info.");
     obj->priv = info;
     info->obj = obj;
     info->flags.all_flags = 0;
+exit:
     return;
 }

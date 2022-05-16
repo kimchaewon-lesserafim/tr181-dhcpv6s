@@ -10,7 +10,7 @@
         object 'Server' {
             object 'Pool' {
                 instance add('guest') {
-                    parameter 'Enable' = true;
+                    parameter 'Enable' = false;
                     parameter 'Interface' = "IP.Interface.4.";
                 }
             }

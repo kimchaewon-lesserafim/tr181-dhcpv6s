@@ -101,6 +101,50 @@ netmodel_query_t* __wrap_netmodel_openQuery_isUp(const char* intf,
     return q;
 }
 
+netmodel_query_t* __wrap_netmodel_openQuery_getIPv6Prefixes(const char* intf,
+                                                            const char* subscriber,
+                                                            UNUSED const char* flag,
+                                                            const char* traverse,
+                                                            amxp_slot_fn_t handler,
+                                                            UNUSED void* userdata) {
+    amxc_var_t list;
+    amxc_var_t* data;
+    amxc_var_init(&list);
+
+    amxc_var_set_type(&list, AMXC_VAR_ID_LIST);
+
+    assert_non_null(traverse);
+    assert_non_null(handler);
+    assert_true(strcmp(subscriber, "dhcp6s-manager") == 0);
+    assert_true(strncmp(intf, "IP.Interface.", 13) == 0);
+
+    netmodel_query_t* q = malloc(sizeof(netmodel_query_t*));
+
+    // 1. call function with no data
+    handler("NetModel.Intf.ip-wan.Query.1.", &list, userdata);
+    // 2. call with data
+    data = amxc_var_add_new(&list);
+
+    amxc_var_set_type(data, AMXC_VAR_ID_HTABLE);
+
+    amxc_var_add_key(cstring_t, data, "Origin", "Child");
+    amxc_var_add_key(cstring_t, data, "Prefix", "2a02:1802:94:40b0::/60");
+    amxc_var_add_key(cstring_t, data, "PrefixStatus", "Invalid");
+    amxc_var_add_key(cstring_t, data, "StaticType", "Child");
+
+    handler("NetModel.Intf.ip-wan.Query.1.", &list, userdata);
+
+    amxc_var_clean(&list);
+    return q;
+}
+
+bool __wrap_netmodel_hasFlag(const char* intf,
+                             UNUSED const char* flag,
+                             UNUSED const char* condition,
+                             UNUSED const char* traverse) {
+    return strcmp(intf, "IP.Interface.3.") == 0;
+}
+
 void __wrap_netmodel_closeQuery(netmodel_query_t* query) {
     free(query);
 }

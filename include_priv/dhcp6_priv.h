@@ -81,6 +81,8 @@ extern "C" {
 #include <amxb/amxb_operators.h>
 #include <amxm/amxm.h>
 
+#define MAX_PREFIXES_LENGTH 1024
+
 int _dhcp6_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser);
 
 amxd_dm_t* dhcp6_get_dm(void);

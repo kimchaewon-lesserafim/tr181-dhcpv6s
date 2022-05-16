@@ -64,6 +64,7 @@
 #define __MOD_DHCPV6S_NETLINK_H__
 
 #include "netmodel/client.h"
+#include <amxp/amxp_signal.h>
 
 #ifdef __cplusplus
 extern "C"
@@ -83,6 +84,7 @@ struct info_flags {
 
 typedef struct _server_info {
     netmodel_query_t* q_state;
+    netmodel_query_t* q_prefix;
     amxd_object_t* obj;
     char* intf_path;
     union {

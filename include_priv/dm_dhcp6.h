@@ -104,6 +104,13 @@ amxd_status_t _check_is_empty_or_in(amxd_object_t* object,
                                     amxc_var_t* const retval,
                                     void* priv);
 
+amxd_status_t _check_interface_is_empty_or_exist(amxd_object_t* object,
+                                                 amxd_param_t* param,
+                                                 amxd_action_t reason,
+                                                 const amxc_var_t* const args,
+                                                 amxc_var_t* const retval,
+                                                 void* priv);
+
 #ifdef __cplusplus
 }
 #endif

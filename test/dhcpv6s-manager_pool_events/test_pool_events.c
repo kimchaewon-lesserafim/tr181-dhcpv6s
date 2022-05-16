@@ -194,7 +194,7 @@ void test_update_pool_from_dm(UNUSED void** state) {
     amxd_trans_init(&trans);
 
     amxd_trans_select_pathf(&trans, "DHCPv6.Server.Pool.dummypool");
-    amxd_trans_set_value(bool, &trans, "Enable", false);
+    amxd_trans_set_value(cstring_t, &trans, "Interface", "IP.Interface.4.");
     assert_int_equal(amxd_trans_apply(&trans, &dm), amxd_status_ok);
     handle_events();
 
@@ -202,7 +202,7 @@ void test_update_pool_from_dm(UNUSED void** state) {
     amxd_trans_init(&trans);
 
     amxd_trans_select_pathf(&trans, "DHCPv6.Server.Pool.dummypool");
-    amxd_trans_set_value(cstring_t, &trans, "Interface", "");
+    amxd_trans_set_value(bool, &trans, "Enable", false);
     assert_int_equal(amxd_trans_apply(&trans, &dm), amxd_status_ok);
     handle_events();
 

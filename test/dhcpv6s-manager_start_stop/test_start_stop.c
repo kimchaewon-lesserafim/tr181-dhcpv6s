@@ -95,11 +95,8 @@ int __wrap_amxm_execute_function(UNUSED const char* const shared_object_name,
 }
 
 static void handle_events(void) {
-    printf("Handling events ");
     while(amxp_signal_read() == 0) {
-        printf(".");
     }
-    printf("\n");
 }
 
 int test_setup(UNUSED void** state) {

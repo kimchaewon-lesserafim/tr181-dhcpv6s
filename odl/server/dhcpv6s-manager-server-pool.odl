@@ -75,6 +75,7 @@
              */
             %persistent string Interface = "" {
                 on action validate call check_maximum_length 256;
+                on action validate call check_interface_is_empty_or_exist;
             }
 
             /**

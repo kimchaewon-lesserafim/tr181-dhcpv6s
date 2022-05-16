@@ -111,7 +111,7 @@ static void translate_tr181_to_uci(amxc_var_t* orig, amxc_var_t* dest) {
     int i;
     for(i = 0; i < DHCP6_END; i++) {
         const char* tmp = GET_CHAR(orig, tr181_translation[i].tr181);
-        if(tmp) {
+        if((tmp != NULL) && (*tmp != '\0')) {
             amxc_var_add_key(cstring_t, dest, tr181_translation[i].uci, tmp);
         }
     }
