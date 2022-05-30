@@ -143,10 +143,10 @@ static amxd_status_t remove_pool(amxd_object_t* pool) {
     amxc_var_t ret;
     amxc_var_t data;
 
-    when_null_trace(pool, exit, ERROR, "Cannot get pool data.");
-
     amxc_var_init(&ret);
     amxc_var_init(&data);
+
+    when_null_trace(pool, exit, ERROR, "Cannot get pool data.");
 
     status = disable_pool(pool);
     when_failed_trace(status, exit, ERROR, "Unable to disable pool.");
@@ -163,7 +163,7 @@ static amxd_status_t remove_pool(amxd_object_t* pool) {
     when_null_trace(controller, exit, ERROR, "Cannot get controller from pool.");
     status = amxm_execute_function(controller,
                                    MOD_DHCPV6S_UCI,
-                                   "remove-pool",
+                                   "disable-pool",
                                    &data,
                                    &ret);
     when_failed_trace(status, exit, ERROR, "Unable to remove pool from controller.");

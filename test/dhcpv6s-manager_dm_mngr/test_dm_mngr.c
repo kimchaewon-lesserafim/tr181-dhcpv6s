@@ -108,9 +108,8 @@ int __wrap_amxb_call(amxb_bus_ctx_t* const bus_ctx,
                      int timeout);
 
 int __wrap_amxm_so_open(UNUSED amxm_shared_object_t** so,
-                        const char* shared_object_name,
-                        const char* const path_to_so) {
-    printf("mocking amxm_so_open: %s %s\n", shared_object_name, path_to_so);
+                        UNUSED const char* shared_object_name,
+                        UNUSED const char* const path_to_so) {
     function_called();
     return 0;
 }
@@ -153,13 +152,6 @@ int __wrap_amxb_call(UNUSED amxb_bus_ctx_t* const bus_ctx,
     return 0;
 }
 
-static void dummy_build_pool(amxc_var_t* data, const char* alias, const char* interface) {
-    amxc_var_t* parameters = amxc_var_add_key(amxc_htable_t, data, PARAMS, NULL);
-    amxc_var_add_key(cstring_t, parameters, "Alias", alias);
-    amxc_var_add_key(cstring_t, parameters, "Status", "Enabled");
-    amxc_var_add_key(cstring_t, parameters, "Interface", interface);
-}
-
 static void dummy_build_leases(amxc_var_t* leases, const char* address, const char* prefix_length) {
     amxc_var_t ipv6lease;
     amxc_var_init(&ipv6lease);
@@ -186,8 +178,8 @@ int test_setup(UNUSED void** state) {
     root_obj = amxd_dm_get_root(&dm);
     assert_non_null(root_obj);
 
-    assert_int_equal(amxo_parser_parse_file(&parser, DHCPV6S_DUMMY_CONFIG, root_obj), 0);
     assert_int_equal(amxo_parser_parse_file(&parser, DHCPV6S_ODL_DEF, root_obj), 0);
+    assert_int_equal(amxo_parser_parse_file(&parser, DHCPV6S_DUMMY_CONFIG, root_obj), 0);
 
     handle_events();
     return 0;
@@ -209,28 +201,6 @@ void test_amxm_open(UNUSED void** state) {
     assert_int_equal(_dhcp6_main(0, &dm, &parser), 0);
 }
 
-void test_build_pool_from_controller(UNUSED void** state) {
-    amxc_var_t parameters;
-    amxc_var_t ret;
-    amxc_var_init(&parameters);
-    amxc_var_init(&ret);
-    amxc_var_set_type(&parameters, AMXC_VAR_ID_HTABLE);
-
-    dummy_build_pool(&parameters, "test1", "lan");
-
-    //expect amxb_call for firewall
-    expect_function_call(__wrap_amxb_call);
-    assert_int_equal(dm_mngr_add_pool(NULL, &parameters, &ret), 0);
-
-    handle_events();
-
-    amxd_object_t* obj = amxd_dm_findf(&dm, "DHCPv6.Server.Pool.test1");
-    assert_non_null(obj);
-
-    amxc_var_clean(&parameters);
-    amxc_var_clean(&ret);
-}
-
 void test_populate_leases_from_controller(UNUSED void** state) {
     amxc_var_t parameters;
     amxc_var_t ret;
@@ -238,7 +208,7 @@ void test_populate_leases_from_controller(UNUSED void** state) {
     amxc_var_init(&ret);
     amxc_var_set_type(&parameters, AMXC_VAR_ID_HTABLE);
 
-    amxc_var_t* interfaces = amxc_var_add_key(amxc_htable_t, &parameters, "test1", NULL);
+    amxc_var_t* interfaces = amxc_var_add_key(amxc_htable_t, &parameters, "dummypool", NULL);
     amxc_var_t* leases = amxc_var_add_key(amxc_llist_t, interfaces, "0abcdef123123123123123123123", NULL);
     dummy_build_leases(leases, "f8c5::a838:baff:feb9:def8", NULL);
     dummy_build_leases(leases, "f8c5::a838:baff::4", "62");
@@ -247,19 +217,17 @@ void test_populate_leases_from_controller(UNUSED void** state) {
 
     handle_events();
 
-    amxd_object_t* obj = amxd_dm_findf(&dm, "DHCPv6.Server.Pool.test1.Client.1.");
+    amxd_object_t* obj = amxd_dm_findf(&dm, "DHCPv6.Server.Pool.dummypool.Client.1.");
     assert_non_null(obj);
-    obj = amxd_dm_findf(&dm, "DHCPv6.Server.Pool.test1.Client.1.IPv6Address.1.");
+    obj = amxd_dm_findf(&dm, "DHCPv6.Server.Pool.dummypool.Client.1.IPv6Address.1.");
     assert_non_null(obj);
-    obj = amxd_dm_findf(&dm, "DHCPv6.Server.Pool.test1.Client.1.IPv6Prefix.1.");
+    obj = amxd_dm_findf(&dm, "DHCPv6.Server.Pool.dummypool.Client.1.IPv6Prefix.1.");
     assert_non_null(obj);
 
     amxc_var_clean(&parameters);
 }
 
 void test_cleanup(UNUSED void** state) {
-    //expect amxb_call for firewall
-    expect_function_call(__wrap_amxb_call);
 
     assert_int_equal(_dhcp6_main(1, &dm, &parser), 0);
 }

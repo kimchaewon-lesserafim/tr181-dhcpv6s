@@ -71,15 +71,16 @@ extern "C"
 {
 #endif
 
-#define INFO_FLAG_START_SERVICE 0x07
-#define INFO_FLAG_ALL_ENABLE    0x0f
+#define INFO_FLAG_START_SERVICE 0x0f
+#define INFO_FLAG_ALL_ENABLE    0x1f
 
 struct info_flags {
     uint8_t enable : 1;
     uint8_t intf_exist : 1;
     uint8_t intf_up : 1;
+    uint8_t have_prefix : 1;
     uint8_t serv_ok : 1;
-    uint8_t rsvd : 4;
+    uint8_t rsvd : 3;
 };
 
 typedef struct _server_info {

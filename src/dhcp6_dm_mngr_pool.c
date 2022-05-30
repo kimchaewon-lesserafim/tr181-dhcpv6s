@@ -63,10 +63,16 @@
 #include <stdlib.h>
 
 #include "dhcp6_dm_mngr.h"
-#include "firewall.h"
 
 #define ME "dmmngr"
 
+/**
+ * @brief
+ * Get the Alias of the IP.Interface object.
+ *
+ * @param interface Path to the IP.Interface object.
+ * @return char* Alias of the IP.Interface object.
+ */
 char* dm_mngr_get_interface_alias(const char* interface) {
     amxc_var_t ret;
     amxc_var_init(&ret);
@@ -83,8 +89,15 @@ char* dm_mngr_get_interface_alias(const char* interface) {
     return if_alias;
 }
 
+/**
+ * @brief
+ * Check if the interface path given exist in the data model.
+ *
+ * @param interface IP.Interface object path.
+ * @return uint32_t 0 if the IP.Interface object exist.
+ */
 uint32_t dm_mngr_pool_interface_matches(const char* interface) {
-    uint32_t result = 0;
+    uint32_t result = 1;
     amxc_llist_t matches;
     amxc_llist_init(&matches);
 
@@ -93,88 +106,4 @@ uint32_t dm_mngr_pool_interface_matches(const char* interface) {
     result = amxc_llist_size(&matches);
     amxc_llist_clean(&matches, amxc_string_list_it_free);
     return result;
-}
-
-void dm_mngr_pool_enable_action_cb(amxd_object_t* object, bool enable) {
-    amxd_object_enable_action_cb(object, action_object_del_inst, _dhcp6_remove_pool, enable);
-}
-
-int dm_mngr_add_pool(UNUSED const char* func_name,
-                     amxc_var_t* args,
-                     amxc_var_t* ret) {
-    int retval = -1;
-    amxd_dm_t* dm = dhcp6_get_dm();
-    amxd_object_t* pool = amxd_dm_findf(dm, "DHCPv6.Server.Pool");
-    amxd_object_t* inst = NULL;
-    amxc_var_t* parameters = NULL;
-    amxc_var_t* alias_v = NULL;
-    const char* interface = NULL;
-    char* alias = NULL;
-
-    when_null(pool, exit);
-
-    parameters = GET_ARG(args, PARAMS);
-    when_null(parameters, exit);
-
-    interface = GET_CHAR(parameters, "Interface");
-    alias_v = GET_ARG(parameters, "Alias");
-    alias = amxc_var_dyncast(cstring_t, alias_v);
-    amxc_var_delete(&alias_v);
-
-    dm_mngr_pool_enable_action_cb(pool, false);
-
-    inst = amxd_object_findf(pool, ".%s", alias);
-
-    if(inst == NULL) {
-        retval = dm_mngr_create(pool, alias, parameters, ret);
-    } else {
-        retval = dm_mngr_update(inst, parameters);
-    }
-
-    if((retval == 0) && (interface != NULL) && (*interface != 0)) {
-        uint32_t max = dm_mngr_pool_interface_matches(interface);
-        char* tr181_alias = dm_mngr_get_interface_alias(interface);
-        if(tr181_alias != NULL) {
-            firewall_open_dhcp_port(tr181_alias,
-                                    interface,
-                                    max);
-        } else {
-            amxd_trans_t trans;
-            amxd_trans_init(&trans);
-            amxd_trans_select_object(&trans, pool);
-            amxd_trans_select_pathf(&trans, ".%s.", alias);
-            amxd_trans_set_value(cstring_t, &trans, "Interface", "");
-            amxd_trans_apply(&trans, dhcp6_get_dm());
-            amxd_trans_clean(&trans);
-            retval = -1;
-        }
-        free(tr181_alias);
-    }
-
-    dm_mngr_pool_enable_action_cb(pool, true);
-
-exit:
-    free(alias);
-    return retval;
-}
-
-int dm_mngr_remove_pool(UNUSED const char* func_name,
-                        amxc_var_t* args,
-                        UNUSED amxc_var_t* ret) {
-    int retval = -1;
-    amxd_dm_t* dm = dhcp6_get_dm();
-    amxd_object_t* pool = amxd_dm_findf(dm, "DHCPv6.Server.Pool.");
-    amxc_var_t* params = GET_ARG(args, PARAMS);
-    const char* alias = GET_CHAR(params, "Alias");
-
-    when_null(pool, exit);
-
-    dm_mngr_pool_enable_action_cb(pool, false);
-
-    retval = dm_mngr_remove(pool, alias);
-
-    dm_mngr_pool_enable_action_cb(pool, true);
-
-exit:
-    return retval;
 }

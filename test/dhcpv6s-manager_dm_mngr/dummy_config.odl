@@ -2,3 +2,16 @@
     name = "dhcpv6s-manager";
     mod-path = "/usr/lib/amx/${name}/modules";
 }
+
+%populate {
+    object 'DHCPv6' {
+        object 'Server' {
+            object 'Pool' {
+                instance add('dummypool') {
+                    parameter 'Enable' = true;
+                    parameter 'Interface' = "Device.IP.Interface.3.";
+                }
+            }
+        }
+    }
+}

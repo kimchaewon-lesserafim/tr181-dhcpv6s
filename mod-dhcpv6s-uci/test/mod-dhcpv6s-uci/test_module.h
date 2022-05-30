@@ -66,6 +66,7 @@
 int test_setup(void** state);
 int test_teardown(void** state);
 
-void test_can_load_module(void** state);
+void test_enable_module(void** state);
+void test_disable_module(void** state);
 
 #endif // __TEST_MODULE_H__

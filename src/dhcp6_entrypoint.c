@@ -80,7 +80,7 @@ static int dhcp6_init(amxd_dm_t* dm, amxo_parser_t* parser) {
     dhcp6.dhcp6_dm = dm;
     dhcp6.parser = parser;
 
-    retval = dhcp6_dm_mngr_init();
+    retval = dhcp6s_dm_mngr_init();
 
     SAH_TRACEZ_OUT(ME);
     return retval;
@@ -89,7 +89,7 @@ static int dhcp6_init(amxd_dm_t* dm, amxo_parser_t* parser) {
 static int dhcp6_cleanup(UNUSED amxd_dm_t* dm, UNUSED amxo_parser_t* parser) {
     dhcp6.dhcp6_dm = NULL;
     dhcp6.parser = NULL;
-    dhcp6_dm_mngr_cleanup();
+    dhcp6s_dm_mngr_cleanup();
     return 0;
 }
 

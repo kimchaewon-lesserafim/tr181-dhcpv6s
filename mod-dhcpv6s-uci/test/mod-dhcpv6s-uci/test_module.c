@@ -154,7 +154,6 @@ int test_setup(UNUSED void** state) {
 
 int test_teardown(UNUSED void** state) {
     amxm_close_all();
-
     amxo_resolver_import_close_all();
     amxo_parser_clean(&parser);
     amxd_dm_clean(&dm);
@@ -162,14 +161,47 @@ int test_teardown(UNUSED void** state) {
     return 0;
 }
 
-void test_can_load_module(UNUSED void** state) {
-    amxc_var_t data, ret;
+void test_enable_module(UNUSED void** state) {
+    amxc_var_t data;
+    amxc_var_t ret;
+    amxc_var_t* params = NULL;
+
     amxc_var_init(&data);
     amxc_var_init(&ret);
+
+    amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
+    params = amxc_var_add_key(amxc_htable_t, &data, "parameters", NULL);
+    amxc_var_add_key(cstring_t, params, "Alias", "dummy");
+    amxc_var_add_key(cstring_t, params, "dhcpv6s181alias", "dummy");
+    amxc_var_add_key(cstring_t, params, "Interface", "IP,Interface.3.");
+    amxc_var_add_key(cstring_t, params, "DNS", "fe80:::::/64,fe80:::::1/64");
+    amxc_var_add_key(cstring_t, params, "NTP", "fe80:::::/64,fe80:::::1/64");
+
     amxm_shared_object_t* so = amxm_get_so("self");
     amxm_module_t* mod = NULL;
     amxm_module_add_function(mod, "add-pool", dummy_add_pool);
     assert_int_equal(amxm_so_open(&so, "target_module", "../modules_under_test/target_module.so"), 0);
-    assert_int_equal(amxm_execute_function("target_module", "mod-dhcpv6s-uci", "uci-reload", &data, &ret), 0);
+    assert_int_equal(amxm_execute_function("target_module", "mod-dhcpv6s-uci", "enable-pool", &data, &ret), 0);
     handle_events();
+
+    amxc_var_clean(&data);
+}
+
+void test_disable_module(UNUSED void** state) {
+    amxc_var_t data, ret, * params;
+    amxc_var_init(&data);
+    amxc_var_init(&ret);
+
+    amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
+    params = amxc_var_add_key(amxc_htable_t, &data, "parameters", NULL);
+    amxc_var_add_key(cstring_t, params, "Alias", "dummy");
+    amxc_var_add_key(cstring_t, params, "dhcpv6s181alias", "dummy");
+    amxc_var_add_key(cstring_t, params, "Interface", "IP,Interface.3.");
+    amxc_var_add_key(cstring_t, params, "DNS", "fe80:::::/64,fe80:::::1/64");
+    amxc_var_add_key(cstring_t, params, "NTP", "fe80:::::/64,fe80:::::1/64");
+
+    assert_int_equal(amxm_execute_function("target_module", "mod-dhcpv6s-uci", "disable-pool", &data, &ret), 0);
+    handle_events();
+
+    amxc_var_clean(&data);
 }

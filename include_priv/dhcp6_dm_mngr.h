@@ -69,8 +69,8 @@ extern "C" {
 #include "dhcp6_priv.h"
 #include "dm_dhcp6.h"
 
-int PRIVATE dhcp6_dm_mngr_init(void);
-int PRIVATE dhcp6_dm_mngr_cleanup(void);
+int PRIVATE dhcp6s_dm_mngr_init(void);
+int PRIVATE dhcp6s_dm_mngr_cleanup(void);
 
 // datamodel manager common functions
 int PRIVATE dm_mngr_create(amxd_object_t* object,
@@ -99,7 +99,6 @@ int PRIVATE dm_mngr_remove_pool(const char* alias,
                                 amxc_var_t* args,
                                 amxc_var_t* ret);
 
-void dm_mngr_pool_enable_action_cb(amxd_object_t* object, bool enable);
 uint32_t dm_mngr_pool_interface_matches(const char* interface);
 char* dm_mngr_get_interface_alias(const char* interface);
 

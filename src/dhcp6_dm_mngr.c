@@ -61,12 +61,19 @@
 ****************************************************************************/
 
 #include <debug/sahtrace.h>
+#include <debug/sahtrace_macros.h>
 
 #include "dhcp6_dm_mngr.h"
 #include "firewall.h"
 
 #define ME "dmmngr"
 
+/**
+ * @brief
+ * Load all modules' controller.
+ *
+ * @return int 0 if loading successfull.
+ */
 static int dm_mngr_load_controllers(void) {
     int retval = 0;
     amxo_parser_t* parser = dhcp6_get_parser();
@@ -99,38 +106,36 @@ exit:
     return retval;
 }
 
-int dhcp6_dm_mngr_init(void) {
-    int retval = -1;
-    amxc_var_t data;
-    amxc_var_t ret;
-    amxc_var_init(&data);
-    amxc_var_init(&ret);
+/**
+ * @brief
+ * Initialise DHCPv6 manager.
+ *
+ * @return int 0 when initialisation is successfull.
+ */
+int dhcp6s_dm_mngr_init(void) {
+    int retval = 1;
     amxm_shared_object_t* so = amxm_get_so("self");
     amxm_module_t* mod = NULL;
-    when_null(so, exit);
+
+    when_null_trace(so, exit, ERROR, "Unable to get shared object.");
 
     when_failed(amxm_module_register(&mod, so, MOD_DM_MNGR), exit);
-
-    amxm_module_add_function(mod, "add-pool", dm_mngr_add_pool);
-    amxm_module_add_function(mod, "update-pool", dm_mngr_add_pool);
-    amxm_module_add_function(mod, "remove-pool", dm_mngr_remove_pool);
 
     amxm_module_add_function(mod, "update-leases", dm_mngr_update_leases);
 
     retval = dm_mngr_load_controllers();
-    when_failed(retval, exit);
-    retval = amxm_execute_function(MOD_DHCPV6S_UCI, MOD_DHCPV6S_UCI, "uci-reload", &data, &ret);
-
+    when_failed_trace(retval, exit, ERROR, "Unable to load controllers.");
 exit:
-    if(retval != 0) {
-        SAH_TRACEZ_ERROR(ME, "Error initializing modules");
-    }
-    amxc_var_clean(&data);
-    amxc_var_clean(&ret);
     return retval;
 }
 
-int dhcp6_dm_mngr_cleanup(void) {
+/**
+ * @brief
+ * Clean DHCPv6 server datas.
+ *
+ * @return int 0 always.
+ */
+int dhcp6s_dm_mngr_cleanup(void) {
     firewall_cleanup();
     return 0;
 }

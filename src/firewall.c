@@ -141,7 +141,6 @@ exit:
 void firewall_close_dhcp_port(const char* interface) {
     SAH_TRACEZ_INFO(ME, "closing firewall port %d for %s", DHCP6_SERVER_PORT,
                     (interface == NULL) ? "all interfaces" : interface);
-
     amxc_var_for_each(var, services) {
         amxc_var_t args;
         amxc_var_t ret;

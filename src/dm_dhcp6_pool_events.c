@@ -84,12 +84,13 @@ amxd_status_t set_alias(amxc_var_t* params) {
     const char* alias = NULL;
     amxc_string_t alias_string;
 
+    amxc_string_init(&alias_string, 0);
+
     when_null_trace(params, exit, ERROR, "Cannot get parameter htable.");
 
     alias = GET_CHAR(params, "Alias");
     when_null_trace(alias, exit, ERROR, "Unable to get Alias from parameter.");
 
-    amxc_string_init(&alias_string, 0);
     amxc_string_set(&alias_string, alias);
     amxc_string_replace(&alias_string, "-", "_", UINT32_MAX);
 
@@ -105,7 +106,94 @@ exit:
 
 /**
  * @brief
- * Set the pool status in the data model and uci config.
+ * Fill the buffer with a list of DNS server IP.
+ *
+ * /!\ for now, only the lan IPv6 addresses are given /!\
+ *
+ * @param buffer Buffer to fill with DNS IP.
+ */
+static void get_dns_servers(amxc_var_t* buffer, server_info_t* info) {
+    amxc_var_t* lan6_addr = NULL;
+
+    when_null_trace(buffer, exit, ERROR, "Buffer not initialised.");
+
+    amxc_var_set_type(buffer, AMXC_VAR_ID_LIST);
+
+    lan6_addr = netmodel_getAddrs(info->intf_path, "ipv6", netmodel_traverse_down);
+
+    amxc_var_for_each(addr, lan6_addr) {
+        amxc_var_add(cstring_t, buffer, GET_CHAR(addr, "Address"));
+    }
+exit:
+    return;
+}
+
+/**
+ * @brief
+ * Fill the buffer with a list of NTP server IP.
+ *
+ * /!\ NTP server not yet imported on odhcpd /!\
+ * actual version : 6594c6b182a9065570316cf3a7a6a72a7afda150
+ * version needed : 860ca900e41c5d0f98cc85e67b39977f6f2cb355
+ *
+ * /!\ for now, only the lan IPv6 addresses are given /!\
+ *
+ * @param buffer Buffer to fill with NTP IP.
+ */
+static void get_ntp_servers(amxc_var_t* buffer, server_info_t* info) {
+    amxc_var_t* lan6_addr = NULL;
+
+    when_null_trace(buffer, exit, ERROR, "Buffer not initialised.");
+
+    amxc_var_set_type(buffer, AMXC_VAR_ID_LIST);
+
+    lan6_addr = netmodel_getAddrs(info->intf_path, "ipv6", netmodel_traverse_down);
+
+    amxc_var_for_each(addr, lan6_addr) {
+        amxc_var_add(cstring_t, buffer, GET_CHAR(addr, "Address"));
+    }
+exit:
+    return;
+}
+
+/**
+ * @brief
+ * Fill the data variable with the dhcpv6 pool server's data to be usable by the controller.
+ *
+ * @param data Data to be filled for the controller.
+ * @param info Pool private data.
+ * @return amxd_status_t 0 if all the data where successfully added.
+ */
+static amxd_status_t fill_data_for_controller(amxc_var_t* data, server_info_t* info) {
+    amxd_status_t status = amxd_status_unknown_error;
+    amxc_var_t* params = NULL;
+    amxc_var_t dns_list;
+    amxc_var_t ntp_list;
+
+    amxc_var_init(&dns_list);
+    amxc_var_init(&ntp_list);
+
+    amxc_var_set_type(data, AMXC_VAR_ID_HTABLE);
+    params = amxc_var_add_key(amxc_htable_t, data, PARAMS, NULL);
+    when_null_trace(params, exit, ERROR, "Unable to add parameters key to data.");
+    amxd_object_get_params(info->obj, params, amxd_dm_access_protected);
+    status = set_alias(params);
+    when_failed_trace(status, exit, ERROR, "Unable to set alias.");
+    amxc_var_add_key(cstring_t, params, "Interface", info->intf_path);
+    get_dns_servers(&dns_list, info);
+    amxc_var_add_key(amxc_llist_t, params, "DNS", amxc_var_constcast(amxc_llist_t, &dns_list));
+    get_ntp_servers(&ntp_list, info);
+    amxc_var_add_key(amxc_llist_t, params, "NTP", amxc_var_constcast(amxc_llist_t, &ntp_list));
+
+exit:
+    amxc_var_clean(&dns_list);
+    amxc_var_clean(&ntp_list);
+    return status;
+}
+
+/**
+ * @brief
+ * Set the pool status in the data model and controller config.
  *
  * @param pool The pool amxd object with the status to be update.
  * @return amxd_status_ok if every status have been updated.
@@ -114,30 +202,26 @@ amxd_status_t sync_pool_status(amxd_object_t* pool) {
     amxd_status_t status = amxd_status_unknown_error;
     server_info_t* info = NULL;
     char* controller = NULL;
-    amxc_var_t* params = NULL;
+    bool enable = false;
     amxc_var_t ret;
     amxc_var_t data;
+
+    amxc_var_init(&ret);
+    amxc_var_init(&data);
 
     when_null_trace(pool, exit, ERROR, "Cannot get pool object.");
     info = (server_info_t*) pool->priv;
     when_null_trace(info, exit, ERROR, "Cannot get private server info from pool.");
 
-    amxc_var_init(&ret);
-    amxc_var_init(&data);
+    status = fill_data_for_controller(&data, info);
+    when_failed_trace(status, exit, ERROR, "Cannot fill data for controller.");
 
-    amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
-    params = amxc_var_add_key(amxc_htable_t, &data, PARAMS, NULL);
-    when_null_trace(params, exit, ERROR, "Unable to add parameters key to data.");
-    amxd_object_get_params(pool, params, amxd_dm_access_protected);
-    status = set_alias(params);
-    when_failed_trace(status, exit, ERROR, "Unable to set alias.");
-    amxc_var_add_key(bool, params, "StartService", (info->flags.all_flags & INFO_FLAG_START_SERVICE) == INFO_FLAG_START_SERVICE);
-    amxc_var_add_key(cstring_t, params, "Interface", info->intf_path);
     controller = amxd_object_get_value(cstring_t, info->obj, "Controller", NULL);
     when_null_trace(controller, exit, ERROR, "Cannot get controller from pool.");
+    enable = ((info->flags.all_flags & INFO_FLAG_START_SERVICE) == INFO_FLAG_START_SERVICE);
     status = amxm_execute_function(controller,
                                    MOD_DHCPV6S_UCI,
-                                   "update-pool",
+                                   enable ? "enable-pool" : "disable-pool",
                                    &data,
                                    &ret);
     info->flags.bit.serv_ok = status == amxd_status_ok;
@@ -161,6 +245,7 @@ exit:
 /**
  * @brief
  * Set up the server information private data and configure the pool to be enable.
+ * It also enable DNS and NTP server if they are available.
  *
  * @param pool The amxd pool object.
  * @return amxd_status_ok if everything is well configured
@@ -203,6 +288,7 @@ exit:
 /**
  * @brief
  * Clear the server information private data and configure the pool to be disable.
+ * It also disable DNS and NTP server.
  *
  * @param pool The amxd pool object.
  * @return amxd_status_ok if everything for the pool is close.

@@ -66,7 +66,6 @@
 int test_setup(void** state);
 int test_teardown(void** state);
 void test_amxm_open(void** state);
-void test_build_pool_from_controller(void** state);
 void test_populate_leases_from_controller(void** state);
 void test_cleanup(void** state);
 

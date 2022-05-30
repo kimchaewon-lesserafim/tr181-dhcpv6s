@@ -98,7 +98,7 @@ int uci_call(const char* method,
                          "values",
                          amxc_var_constcast(amxc_htable_t, values));
     }
-    status = amxb_call(ctx, "uci.", method, &args, result, 3);
+    status = amxb_call(ctx, "uci.", method, &args, result, 10);
     amxc_var_clean(&args);
     return status;
 }
