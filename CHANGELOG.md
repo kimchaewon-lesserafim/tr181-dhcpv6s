@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.8.2 - 2022-05-30(07:41:56 +0000)
+
+### Other
+
+- [DHCPv6-manager] DNS servers should be forwarded to client. [add]
+
 ## Release v0.8.1 - 2022-05-16(06:11:18 +0000)
 
 ### Other

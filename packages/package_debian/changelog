@@ -1,3 +1,9 @@
+dhcpv6s-manager (0.8.2) unstable; urgency=medium
+
+  * [DHCPv6-manager] DNS servers should be forwarded to client. [add]
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 30 May 2022 07:41:56 +0000
+
 dhcpv6s-manager (0.8.1) unstable; urgency=medium
 
   * [tr181-dhcpv6s] IPv6Prefix listening [add]
