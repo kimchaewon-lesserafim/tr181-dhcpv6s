@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.9.0 - 2022-06-17(09:20:46 +0000)
+
+### New
+
+- [prpl][amx][pcm][dhcpv6server] Definition of Upgrade Persistent DHCPv6 Server Configuration
+
 ## Release v0.8.2 - 2022-05-30(07:41:56 +0000)
 
 ### Other

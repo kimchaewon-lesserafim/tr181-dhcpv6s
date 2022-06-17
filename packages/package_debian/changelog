@@ -1,3 +1,9 @@
+dhcpv6s-manager (0.9.0) unstable; urgency=medium
+
+  * [prpl][amx][pcm][dhcpv6server] Definition of Upgrade Persistent DHCPv6 Server Configuration
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 17 Jun 2022 09:20:46 +0000
+
 dhcpv6s-manager (0.8.2) unstable; urgency=medium
 
   * [DHCPv6-manager] DNS servers should be forwarded to client. [add]
