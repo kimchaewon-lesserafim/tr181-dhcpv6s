@@ -34,7 +34,10 @@
              * @version 1.0
              * type: bool
              */
-            %persistent bool Enable = false;
+            %persistent bool Enable {
+                default false;
+                userflags %upc;
+            }
 
             /**
              * Status as ennumeration defined in TR-181
@@ -170,7 +173,10 @@
              * @version 1.0
              * type: bool
              */
-            %persistent bool IANAEnable = false;
+            %persistent bool IANAEnable {
+                default false;
+                userflags %upc;
+            }
 
             /**
              * IANA Manual Prefixes.
@@ -207,7 +213,11 @@
              * @version 1.0
              * type: bool
              */
-            %persistent bool IAPDEnable = false;
+            %persistent bool IAPDEnable {
+                default false;
+                userflags %upc;
+            }
+
 
             /**
              * IAPD Manual Prefixes.

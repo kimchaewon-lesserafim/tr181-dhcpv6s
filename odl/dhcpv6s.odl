@@ -26,6 +26,10 @@
         "odhcpd" = 200
     };
 
+    %global pcm_svc_config = {
+        "Objects" = "DHCPv6"
+    };
+
     definition_file = "${name}_definition.odl";
 }
 
@@ -33,7 +37,7 @@ import "${name}.so" as "${name}";
 import "mod-dmext.so";
 
 include "${definition_file}";
-
+include "mod_pcm_svc.odl";
 #include "mod_sahtrace.odl";
 
 %define {
