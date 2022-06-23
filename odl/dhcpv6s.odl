@@ -1,39 +1,14 @@
 %config {
-    name = "dhcpv6s-manager";
-    storage-type = "odl";
-    storage-path = "${rw_data_path}/tr181-dhcpv6";
-    %global mod-path = "/usr/lib/amx/${name}/modules";
-
-    %global odl = {
-        load-dm-events = true,
-        dm-load = true,
-        dm-save = true,
-        dm-save-on-changed = true,
-        dm-defaults = "defaults.d/",
-        directory = "${storage-path}/odl"
-    };
-
-    // SAHTRACE
-    sahtrace = {
-        type = "syslog",
-        level = 200
-    };
-    trace-zones = {
-        "dmmngr" = 200,
-        "dm" = 200,
-        "main" = 200,
-        "firewall" = 200,
-        "odhcpd" = 200
-    };
+    %global mod-path = "/usr/lib/amx/dhcpv6s-manager/modules";
 
     %global pcm_svc_config = {
         "Objects" = "DHCPv6"
     };
 
-    definition_file = "${name}_definition.odl";
+    definition_file = "dhcpv6s-manager_definition.odl";
 }
 
-import "${name}.so" as "${name}";
+import "dhcpv6s-manager.so" as "dhcpv6s-manager";
 import "mod-dmext.so";
 
 include "${definition_file}";

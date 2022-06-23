@@ -112,9 +112,14 @@
     define-behavior = {
         existing-object = "update"
     };
+
+    populate-behavior = {
+        duplicate-instance = "update"
+    };
 }
 
 requires "IP.Interface.";
+requires "NetModel.Intf.";
 
 // If installed add DHCPv6 client
 #include "dhcpv6c.odl";
