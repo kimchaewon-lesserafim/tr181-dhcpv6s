@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.9.1 - 2022-06-23(11:25:29 +0000)
+
+### Fixes
+
+- [tr181-dhcpv4client] fials to load datamodel at startup
+
 ## Release v0.9.0 - 2022-06-17(09:20:46 +0000)
 
 ### New
