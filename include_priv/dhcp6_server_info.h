@@ -86,8 +86,10 @@ struct info_flags {
 typedef struct _server_info {
     netmodel_query_t* q_state;
     netmodel_query_t* q_prefix;
+    netmodel_query_t* q_name;
     amxd_object_t* obj;
     char* intf_path;
+    char* intf_name;
     union {
         uint8_t all_flags;
         struct info_flags bit;

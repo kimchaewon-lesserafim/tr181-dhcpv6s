@@ -194,7 +194,8 @@ int test_teardown(UNUSED void** state) {
 }
 
 void test_amxm_open(UNUSED void** state) {
-    //amxm_so_open should be called two times
+    //amxm_so_open should be called Three times
+    expect_function_call(__wrap_amxm_so_open);
     expect_function_call(__wrap_amxm_so_open);
     expect_function_call(__wrap_amxm_so_open);
 

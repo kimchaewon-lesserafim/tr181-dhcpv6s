@@ -76,19 +76,21 @@ extern "C"
 
 #include <amxc/amxc.h>
 #include <amxc/amxc_macros.h>
+#include <amxc/amxc_variant.h>
 #include <amxp/amxp.h>
 #include <amxd/amxd_dm.h>
+#include <amxd/amxd_object.h>
 #include <amxb/amxb.h>
+#include <amxm/amxm.h>
 
 // Core module name
-#define FIREWALL_OBJECT     "Firewall."
+#define FIREWALL_MODULE "fw"
 #define FW_ALIAS_PREFIX     "cpe-dhcpv6s-"
 #define DHCP6_SERVER_PORT    547
 
 // entry-point(s)
-int firewall_open_dhcp_port(const char* alias, const char* interface, uint32_t max_instances);
-void firewall_close_dhcp_port(const char* interface);
-void firewall_cleanup(void);
+void firewall_open_dhcp_port(amxd_object_t* pool);
+void firewall_close_dhcp_port(amxd_object_t* pool);
 
 #ifdef __cplusplus
 }

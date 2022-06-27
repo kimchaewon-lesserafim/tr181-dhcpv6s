@@ -68,7 +68,7 @@
 #include "dm_dhcp6.h"
 #include "dhcp6_dm_mngr.h"
 #include "dhcp6_server_info.h"
-#include "firewall.h"
+#include "firewall_utility.h"
 
 #define ME "dm"
 
@@ -219,6 +219,7 @@ amxd_status_t sync_pool_status(amxd_object_t* pool) {
     controller = amxd_object_get_value(cstring_t, info->obj, "Controller", NULL);
     when_null_trace(controller, exit, ERROR, "Cannot get controller from pool.");
     enable = ((info->flags.all_flags & INFO_FLAG_START_SERVICE) == INFO_FLAG_START_SERVICE);
+    enable ? firewall_open_dhcp_port(pool) : firewall_close_dhcp_port(pool);
     status = amxm_execute_function(controller,
                                    MOD_DHCPV6S_UCI,
                                    enable ? "enable-pool" : "disable-pool",
@@ -229,6 +230,7 @@ amxd_status_t sync_pool_status(amxd_object_t* pool) {
     if(info->flags.all_flags == INFO_FLAG_ALL_ENABLE) {
         amxd_object_set_value(cstring_t, pool, "Status", "Enabled");
     } else {
+        firewall_close_dhcp_port(pool);
         amxd_object_set_value(cstring_t, pool, "Status", "Error_Misconfigured");
     }
     if(!info->flags.bit.enable) {
@@ -252,10 +254,8 @@ exit:
  */
 amxd_status_t enable_pool(amxd_object_t* pool) {
     amxd_status_t status = amxd_status_ok;
-    char* interface = NULL;
     char* iface_alias = NULL;
     server_info_t* info = NULL;
-    uint32_t max = 0;
 
     when_null_trace(pool, exit, ERROR, "Cannot get pool object.");
 
@@ -266,21 +266,8 @@ amxd_status_t enable_pool(amxd_object_t* pool) {
     info = (server_info_t*) pool->priv;
     when_null_trace(info, exit, ERROR, "Cannot get server info from pool object.");
     info->flags.bit.enable = 1;
-    interface = amxd_object_get_value(cstring_t, pool, "Interface", NULL);
-    when_null_trace(interface, exit, ERROR, "Cannot get interface from pool.");
-    if(*interface != '\0') {
-        info->flags.bit.intf_exist = 1;
-        iface_alias = dm_mngr_get_interface_alias(interface);
-        max = dm_mngr_pool_interface_matches(interface);
-        status = firewall_open_dhcp_port(iface_alias, interface, max);
-        when_failed_trace(status, exit, WARNING, "Unable to open firewall dhcp port");
-        server_info_enable(pool);
-    } else {
-        info->flags.bit.intf_exist = 0;
-        sync_pool_status(pool);
-    }
+    server_info_enable(pool);
 exit:
-    free(interface);
     free(iface_alias);
     return status;
 }
@@ -296,7 +283,6 @@ exit:
 amxd_status_t disable_pool(amxd_object_t* pool) {
     amxd_status_t status = amxd_status_unknown_error;
     server_info_t* info = NULL;
-    char* interface = NULL;
 
     when_null_trace(pool, exit, ERROR, "Cannot get pool object.");
     if(pool->priv == NULL) {
@@ -305,15 +291,10 @@ amxd_status_t disable_pool(amxd_object_t* pool) {
     info = (server_info_t*) pool->priv;
     when_null_trace(info, exit, ERROR, "Cannot get server info from pool object.");
     info->flags.bit.enable = 0;
-    interface = amxd_object_get_value(cstring_t, pool, "Interface", NULL);
-    when_null_trace(interface, exit, ERROR, "Cannot get interface from pool.");
-    firewall_close_dhcp_port(interface);
     server_info_disable(pool);
-    info->flags.all_flags = 0;
     status = sync_pool_status(pool);
     when_failed_trace(status, exit, ERROR, "Cannot sync status.");
 exit:
-    free(interface);
     return status;
 }
 

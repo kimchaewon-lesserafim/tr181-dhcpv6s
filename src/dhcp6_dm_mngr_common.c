@@ -63,7 +63,6 @@
 #include <stdlib.h>
 
 #include "dhcp6_dm_mngr.h"
-#include "firewall.h"
 
 #define ME "dmmngr"
 

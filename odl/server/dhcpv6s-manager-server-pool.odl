@@ -21,6 +21,16 @@
             }
 
             /**
+             * This module will be loaded. Must be listed in SupportedFWControllers.
+             *
+             * @version 1.0
+             */
+            %persistent %protected string FWController = "mod-fw-amx" {
+                on action validate call check_is_in "DHCPv6.Server.SupportedFWControllers";
+            }
+
+
+            /**
              * Number of instances
              *
              * @version 1.0

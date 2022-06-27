@@ -64,25 +64,31 @@
 #include <debug/sahtrace_macros.h>
 
 #include "dhcp6_dm_mngr.h"
-#include "firewall.h"
+#include "firewall_utility.h"
 
 #define ME "dmmngr"
 
 /**
  * @brief
- * Load all modules' controller.
+ * Load a list of controller
  *
- * @return int 0 if loading successfull.
+ * @param path The path where the module of the controller can be found.
+ * @param controller_list_name The name of the controllers' list.
+ * @return int 0 if loading successful.
  */
-static int dm_mngr_load_controllers(void) {
+static int load_list_controller(const char* path, const char* controller_list_name) {
     int retval = 0;
-    amxo_parser_t* parser = dhcp6_get_parser();
+    amxc_var_t lcontrollers;
+    const amxc_var_t* controllers = NULL;
+    amxm_shared_object_t* so = NULL;
     amxd_dm_t* dm = dhcp6_get_dm();
     amxd_object_t* dhcp6s = amxd_dm_findf(dm, "DHCPv6.Server.");
-    const amxc_var_t* controllers = amxd_object_get_param_value(dhcp6s, "SupportedControllers");
-    amxc_var_t lcontrollers;
-    amxm_shared_object_t* so = NULL;
+    amxo_parser_t* parser = dhcp6_get_parser();
 
+    when_null_trace(path, exit, ERROR, "No path given.");
+    when_null_trace(controller_list_name, exit, ERROR, "No name for controller list given.");
+
+    controllers = amxd_object_get_param_value(dhcp6s, controller_list_name);
     amxc_var_init(&lcontrollers);
 
     amxc_var_convert(&lcontrollers, controllers, AMXC_VAR_ID_LIST);
@@ -91,18 +97,34 @@ static int dm_mngr_load_controllers(void) {
 
         amxc_string_init(&mod_path, 0);
         const char* name = GET_CHAR(controller, NULL);
-        amxc_string_setf(&mod_path, "${mod-path}/%s.so", name);
+        amxc_string_setf(&mod_path, "%s%s.so", path, name);
         amxc_string_resolve_var(&mod_path, &parser->config);
         retval = amxm_so_open(&so, name, amxc_string_get(&mod_path, 0));
         if(retval != 0) {
-            SAH_TRACEZ_ERROR(ME, "Failed to load %s", amxc_string_get(&mod_path, 0));
+            SAH_TRACEZ_WARNING(ME, "Failed to load %s", amxc_string_get(&mod_path, 0));
         }
         amxc_string_clean(&mod_path);
         when_failed(retval, exit);
     }
-
 exit:
     amxc_var_clean(&lcontrollers);
+    return retval;
+}
+
+/**
+ * @brief
+ * Load all modules' controller.
+ *
+ * @return int 0 if loading successful.
+ */
+static int dm_mngr_load_controllers(void) {
+    int retval = 1;
+
+    retval = load_list_controller("${mod-path}/", "SupportedControllers");
+    when_failed_trace(retval, exit, ERROR, "Unable to load server controller.");
+    retval = load_list_controller("/usr/lib/amx/modules/", "SupportedFWControllers");
+    when_failed_trace(retval, exit, ERROR, "Unable to load firewall controller.");
+exit:
     return retval;
 }
 
@@ -124,6 +146,7 @@ int dhcp6s_dm_mngr_init(void) {
     amxm_module_add_function(mod, "update-leases", dm_mngr_update_leases);
 
     retval = dm_mngr_load_controllers();
+
     when_failed_trace(retval, exit, ERROR, "Unable to load controllers.");
 exit:
     return retval;
@@ -136,6 +159,5 @@ exit:
  * @return int 0 always.
  */
 int dhcp6s_dm_mngr_cleanup(void) {
-    firewall_cleanup();
     return 0;
 }

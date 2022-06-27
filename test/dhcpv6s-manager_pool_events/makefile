@@ -11,6 +11,7 @@ MOCK_WRAP=amxm_so_open \
           amxb_call \
           netmodel_openQuery_isUp \
           netmodel_openQuery_getIPv6Prefixes \
+          netmodel_openQuery_getFirstParameter \
           netmodel_hasFlag \
           netmodel_closeQuery
 

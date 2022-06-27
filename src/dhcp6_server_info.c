@@ -198,6 +198,38 @@ exit:
 
 /**
  * @brief
+ * Callback function for the getFirstParameter with the parameter NetDevName query.
+ *
+ * @param sig_name Signal name, not used.
+ * @param data Name of the interface.
+ * @param priv Private server_info_t corresponding to the pool which is registered to the interface.
+ */
+static void interface_name_cb(UNUSED const char* const sig_name,
+                              const amxc_var_t* const data,
+                              void* const priv) {
+    char* intf_name = NULL;
+    server_info_t* info = (server_info_t*) priv;
+
+    SAH_TRACEZ_INFO(ME, "Callback function for getFirstParameter query called.");
+
+    when_null_trace(data, exit, ERROR, "Data is null.");
+    when_null_trace(info, exit, ERROR, "Unable to retrieve info for the pool.");
+    when_null_trace(info->obj, exit, ERROR, "Unable to retrieve the pool object.");
+
+    intf_name = amxc_var_dyncast(cstring_t, data);
+    when_null_trace(intf_name, exit, ERROR, "Cannot get the interface name from NetModel.");
+    free(info->intf_name);
+    info->intf_name = intf_name;
+    info->flags.bit.intf_exist = 1;
+
+    sync_pool_status(info->obj);
+exit:
+    return;
+}
+
+
+/**
+ * @brief
  * Clear the data allocated in a server_info structure
  *
  * @param info The server_info data to clear.
@@ -214,6 +246,7 @@ void server_info_clear(server_info_t* info) {
         info->obj->priv = NULL;
     }
     free(info->intf_path);
+    free(info->intf_name);
     free(info);
 exit:
     return;
@@ -242,8 +275,15 @@ void server_info_disable(amxd_object_t* obj) {
         netmodel_closeQuery(info->q_prefix);
         info->q_prefix = NULL;
     }
+    if(info->q_name != NULL) {
+        netmodel_closeQuery(info->q_name);
+        info->q_name = NULL;
+    }
     free(info->intf_path);
     info->intf_path = NULL;
+    free(info->intf_name);
+    info->intf_name = NULL;
+    info->flags.all_flags = 0;
 exit:
     return;
 }
@@ -271,11 +311,8 @@ static void server_info_open_queries(amxd_object_t* obj) {
                                             netmodel_traverse_down,
                                             interface_changed_state_cb,
                                             (void*) info);
-    if(info->q_state != NULL) {
-        SAH_TRACEZ_INFO(ME, "Successfully added a query to netmodel, for intf %s",
-                        info->intf_path);
-    } else {
-        SAH_TRACEZ_ERROR(ME, "Failed to add a query to netmodel");
+    if(info->q_state == NULL) {
+        SAH_TRACEZ_ERROR(ME, "Failed to add name query to netmodel");
     }
 
     if(info->q_prefix != NULL) {
@@ -288,11 +325,23 @@ static void server_info_open_queries(amxd_object_t* obj) {
                                                         netmodel_traverse_down,
                                                         interface_prefix_list_cb,
                                                         (void*) info);
-    if(info->q_prefix != NULL) {
-        SAH_TRACEZ_INFO(ME, "Successfully added a query to netmodel, for intf %s",
-                        info->intf_path);
-    } else {
-        SAH_TRACEZ_ERROR(ME, "Failed to add a query to netmodel");
+    if(info->q_prefix == NULL) {
+        SAH_TRACEZ_ERROR(ME, "Failed to add name query to netmodel");
+    }
+
+    if(info->q_name != NULL) {
+        netmodel_closeQuery(info->q_name);
+        info->q_name = NULL;
+    }
+    info->q_name = netmodel_openQuery_getFirstParameter((const char*) info->intf_path,
+                                                        "dhcp6s-manager",
+                                                        "NetDevName",
+                                                        NULL,
+                                                        netmodel_traverse_down,
+                                                        interface_name_cb,
+                                                        (void*) info);
+    if(info->q_name == NULL) {
+        SAH_TRACEZ_ERROR(ME, "Failed to add name query to netmodel");
     }
 exit:
     return;

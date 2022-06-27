@@ -17,6 +17,13 @@
             %protected %read-only csv_string SupportedControllers = "mod-dhcpv6s-uci,mod-dhcpv6s-odhcpd";
 
             /**
+            * Comma-separated list of modules that can be configured in FWController.
+            *
+            * @version 1.0
+            */
+            %protected %read-only csv_string SupportedFWControllers = "mod-fw-amx";
+
+            /**
              * Enable the DHCPv6 Server
              *
              * Default value to True.

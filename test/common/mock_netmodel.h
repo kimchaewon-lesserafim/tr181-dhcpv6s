@@ -79,6 +79,14 @@ netmodel_query_t* __wrap_netmodel_openQuery_getIPv6Prefixes(const char* intf,
                                                             amxp_slot_fn_t handler,
                                                             void* userdata);
 
+netmodel_query_t* __wrap_netmodel_openQuery_getFirstParameter(const char* intf,
+                                                              const char* subscriber,
+                                                              const char* param_name,
+                                                              UNUSED const char* flag,
+                                                              const char* traverse,
+                                                              amxp_slot_fn_t handler,
+                                                              void* userdata);
+
 bool __wrap_netmodel_hasFlag(const char* intf,
                              const char* flag,
                              const char* condition,
