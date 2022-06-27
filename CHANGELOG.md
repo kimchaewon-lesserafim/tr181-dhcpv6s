@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.9.2 - 2022-06-27(11:11:31 +0000)
+
+### Fixes
+
+- [dhcpv6s-manager] Firewall not creating rules for dhcpv6 server
+
 ## Release v0.9.1 - 2022-06-23(11:25:29 +0000)
 
 ### Fixes

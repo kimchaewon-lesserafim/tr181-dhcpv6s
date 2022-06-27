@@ -1,3 +1,9 @@
+dhcpv6s-manager (0.9.2) unstable; urgency=medium
+
+  * [dhcpv6s-manager] Firewall not creating rules for dhcpv6 server
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 27 Jun 2022 11:11:31 +0000
+
 dhcpv6s-manager (0.9.1) unstable; urgency=medium
 
   * [tr181-dhcpv4client] fials to load datamodel at startup
