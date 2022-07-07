@@ -1,3 +1,9 @@
+dhcpv6s-manager (0.9.3) unstable; urgency=medium
+
+  * LAN Client does not get IPv4 address on first boot
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 07 Jul 2022 06:58:07 +0000
+
 dhcpv6s-manager (0.9.2) unstable; urgency=medium
 
   * [dhcpv6s-manager] Firewall not creating rules for dhcpv6 server

@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.9.3 - 2022-07-07(06:58:06 +0000)
+
+### Fixes
+
+- LAN Client does not get IPv4 address on first boot
+
 ## Release v0.9.2 - 2022-06-27(11:11:31 +0000)
 
 ### Fixes
