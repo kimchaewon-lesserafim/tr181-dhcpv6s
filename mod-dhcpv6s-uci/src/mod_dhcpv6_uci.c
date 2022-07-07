@@ -117,7 +117,7 @@ static void translate_tr181_to_uci(amxc_var_t* orig, amxc_var_t* dest) {
 
     tmp = GET_CHAR(orig, tr181_translation[DHCP6_INTERFACE].tr181);
     if((tmp != NULL) && (*tmp != '\0')) {
-        amxc_var_add_key(cstring_t, dest, tr181_translation[DHCP6_INTERFACE].uci, tmp);
+        amxc_var_add_key(cstring_t, dest, tr181_translation[DHCP6_INTERFACE].uci, tr181_alias); // uci can't handle tr181 interface paths
     }
 
     tmp_list = GET_ARG(orig, tr181_translation[DNS_SERVERS].tr181);
