@@ -1,3 +1,9 @@
+dhcpv6s-manager (0.9.4) unstable; urgency=medium
+
+  * DHCP v4/v6 managers started alongside clients
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 28 Jul 2022 12:07:45 +0000
+
 dhcpv6s-manager (0.9.3) unstable; urgency=medium
 
   * LAN Client does not get IPv4 address on first boot

@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.9.4 - 2022-07-28(12:07:45 +0000)
+
+### Fixes
+
+- DHCP v4/v6 managers started alongside clients
+
 ## Release v0.9.3 - 2022-07-07(06:58:06 +0000)
 
 ### Fixes
