@@ -1,21 +1,20 @@
 #!/bin/sh
 ulimit -c unlimited
 name_s="dhcpv6s-manager"
-name_s_pid="`pgrep ${name_s}`"
 name_c="tr181-dhcpv6client"
-name_c_pid="`pgrep ${name_c}`"
+#client and manager share the smae pidfile. only one should be started at once
+name_pid="tr181-dhcpv6"
+pid_file="/var/run/${name_pid}.pid"
 
 case $1 in
     start|boot)
-        if [ -z "${name_s_pid}" ] && [ -z "${name_c_pid}" ]; then
+        if [ ! -f $pid_file ]; then
             ${name_s} -D
         fi
         ;;
-    stop)
-        if [ -n "${name_s_pid}" ]; then
-            kill ${name_s_pid}
-        elif [ -n "${name_c_pid}" ]; then
-            kill ${name_c_pid}
+    stop|shutdown)
+        if [ -f $pid_file ]; then
+            kill `cat $pid_file`
         fi
         ;;
     debuginfo)
@@ -27,6 +26,6 @@ case $1 in
         $0 start
         ;;
     *)
-        echo "Usage : $0 [start|boot|stop|debuginfo|restart]"
+        echo "Usage : $0 [start|boot|stop|shutdown|debuginfo|restart]"
         ;;
 esac
