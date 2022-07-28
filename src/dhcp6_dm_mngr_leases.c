@@ -62,99 +62,44 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <debug/sahtrace.h>
-
 #include "dhcp6_dm_mngr.h"
+#include "dm_dhcp6.h"
+#include "dhcp6_server_info.h"
 
 #define GET_FIRST_STRING_LIST(list) \
     amxc_string_get(amxc_string_from_llist_it(amxc_llist_get_first(list)), 0)
 
-#define ME "dmmngr"
-
-static void dm_remove_leases(amxd_object_t* client, amxc_var_t* leases) {
-    amxc_llist_t paths;
-    amxc_llist_init(&paths);
-
-    amxd_object_resolve_pathf(client, &paths, ".IPv6Address.*");
-    amxc_llist_for_each(it, (&paths)) {
-        bool found = false;
-        const char* path = amxc_string_get(amxc_string_from_llist_it(it), 0);
-        amxd_object_t* obj = amxd_dm_findf(dhcp6_get_dm(), "%s", path);
-        char* ipv6 = amxd_object_get_value(cstring_t, obj, "IPAddress", NULL);
-        if(ipv6 != NULL) {
-            amxc_var_for_each(lease, leases) {
-                if(GET_ARG(lease, "prefix-length") != NULL) {
-                    continue;
-                }
-                const char* lease_ipv6 = GET_CHAR(lease, "address");
-                if((lease_ipv6 != NULL) && (strcmp(lease_ipv6, ipv6) == 0)) {
-                    found = true;
-                    break;
-                }
-            }
-            if(!found) {
-                amxd_object_emit_del_inst(obj);
-                amxd_object_delete(&obj);
-            }
-        }
-        free(ipv6);
-    }
-
-    amxc_llist_clean(&paths, amxc_string_list_it_free);
-    amxd_object_resolve_pathf(client, &paths, ".IPv6Prefix.*");
-    amxc_llist_for_each(it, (&paths)) {
-        bool found = false;
-        const char* path = amxc_string_get(amxc_string_from_llist_it(it), 0);
-        amxd_object_t* obj = amxd_dm_findf(dhcp6_get_dm(), "%s", path);
-        char* ipv6 = amxd_object_get_value(cstring_t, obj, "Prefix", NULL);
-        if(ipv6 != NULL) {
-            amxc_var_for_each(lease, leases) {
-                if(GET_ARG(lease, "prefix-length") == NULL) {
-                    continue;
-                }
-                const char* lease_ipv6 = GET_CHAR(lease, "address");
-                if((lease_ipv6 != NULL) && (strstr(ipv6, lease_ipv6) != NULL)) {
-                    found = true;
-                    break;
-                }
-            }
-            if(!found) {
-                amxd_object_emit_del_inst(obj);
-                amxd_object_delete(&obj);
-            }
-        }
-        free(ipv6);
-    }
-
-    amxc_llist_clean(&paths, amxc_string_list_it_free);
-}
-
-static void dm_calculate_time(amxc_ts_t* time, int32_t seconds) {
-    if(seconds > 0) {
-        amxc_ts_now(time);
-        time->sec += seconds;
-    } else {
-        const char* str_exp = "9999-12-31T23:59:59Z";
-        amxc_ts_parse(time, str_exp, strlen(str_exp));
-    }
-}
-
-static void dm_update_leases(amxd_object_t* client,
-                             amxc_var_t* lease) {
+/**
+ * @brief
+ * Add a lease to the client data model.
+ *
+ * @param lease The lease to add.
+ * @param client The client to add the lease to.
+ */
+static void dm_add_lease(amxc_var_t* lease,
+                         amxd_object_t* client) {
     amxc_string_t prefix_str;
-    amxc_string_init(&prefix_str, 0);
-    amxc_llist_t matches;
-    amxc_llist_init(&matches);
     amxd_trans_t trans;
+    const char* ipv6;
+    bool prefix = false;
+    uint32_t prefix_len;
+    amxc_ts_t* validt = NULL;
+    amxc_ts_t* preferredt = NULL;
+
+    amxc_string_init(&prefix_str, 0);
     amxd_trans_init(&trans);
-    amxc_ts_t validt;
-    amxc_ts_t preferredt;
     amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
-    const char* ipv6 = GETP_CHAR(lease, "address");
-    uint32_t prefix_len = GET_UINT32(lease, "prefix-length");
-    int32_t valids = GET_INT32(lease, "valid-lifetime");
-    int32_t preferreds = GET_INT32(lease, "preferred-lifetime");
-    bool prefix = (prefix_len > 0 && prefix_len < 128);
+
+    when_null_trace(lease, exit, ERROR, "no lease given to add.");
+    when_null_trace(client, exit, ERROR, "No client given to add the lease to.");
+
+    ipv6 = GETP_CHAR(lease, "address");
+    prefix_len = GET_UINT32(lease, "prefix-length");
+    validt = amxc_var_dyncast(amxc_ts_t, GET_ARG(lease, "valid-lifetime"));
+    preferredt = amxc_var_dyncast(amxc_ts_t, GET_ARG(lease, "preferred-lifetime"));
+
+    prefix = (prefix_len > 0 && prefix_len < 128);
+
     if(prefix) {
         amxc_string_setf(&prefix_str, "%s/%d", ipv6, prefix_len);
         ipv6 = amxc_string_get(&prefix_str, 0);
@@ -162,107 +107,133 @@ static void dm_update_leases(amxd_object_t* client,
         ipv6 = GETP_CHAR(lease, "address");
     }
 
-    amxd_object_resolve_pathf(client,
-                              &matches,
-                              prefix ? ".IPv6Prefix.[Prefix=='%s']" : ".IPv6Address.[IPAddress=='%s']",
-                              ipv6);
+    amxd_trans_select_object(&trans, client);
+    amxd_trans_select_pathf(&trans, prefix ? ".IPv6Prefix." : ".IPv6Address.");
+    amxd_trans_add_inst(&trans, 0, NULL);
+    amxd_trans_set_value(cstring_t, &trans, prefix ? "Prefix" : "IPAddress", ipv6);
 
-    if(amxc_llist_size(&matches) != 0) {
-        amxd_trans_select_pathf(&trans,
-                                "%s",
-                                GET_FIRST_STRING_LIST(&matches));
-    } else {
-        amxd_trans_select_object(&trans, client);
-        amxd_trans_select_pathf(&trans, prefix ? ".IPv6Prefix" : ".IPv6Address.");
-        amxd_trans_add_inst(&trans, 0, NULL);
-        amxd_trans_set_value(cstring_t, &trans, prefix ? "Prefix" : "IPAddress", ipv6);
-    }
-
-    dm_calculate_time(&validt, valids);
-    dm_calculate_time(&preferredt, preferreds);
-    amxd_trans_set_value(amxc_ts_t, &trans, "PreferredLifetime", &preferredt);
-    amxd_trans_set_value(amxc_ts_t, &trans, "ValidLifetime", &validt);
+    amxd_trans_set_value(amxc_ts_t, &trans, "PreferredLifetime", preferredt);
+    amxd_trans_set_value(amxc_ts_t, &trans, "ValidLifetime", validt);
     amxd_trans_apply(&trans, dhcp6_get_dm());
 
-    amxd_trans_clean(&trans);
-    amxc_llist_clean(&matches, amxc_string_list_it_free);
-    amxc_string_clean(&prefix_str);
-}
-
-static int dm_remove_clients(UNUSED amxd_object_t* templ,
-                             amxd_object_t* client,
-                             void* priv) {
-    amxc_var_t* clients = (amxc_var_t*) priv;
-    char* duid = amxd_object_get_value(cstring_t, client, "DUID", NULL);
-    if(GET_ARG(clients, duid) == NULL) {
-        amxd_object_emit_del_inst(client);
-        amxd_object_delete(&client);
-    }
-    return 0;
-}
-
-static int dm_update_clients(UNUSED amxd_object_t* templ,
-                             amxd_object_t* instance,
-                             void* priv) {
-    char* alias = amxd_object_get_value(cstring_t, instance, "Alias", NULL);
-    amxc_var_t* clients = GET_ARG((amxc_var_t*) priv, alias);
-    when_null(clients, exit);
-    amxd_object_for_all(instance, ".Client.*", dm_remove_clients, clients);
-    amxc_var_for_each(client, clients) {
-        int retval = 0;
-        const char* duid = amxc_var_key(client);
-        amxd_object_t* client_obj = NULL;
-        amxc_llist_t cli_inst;
-        amxc_llist_init(&cli_inst);
-        amxd_object_resolve_pathf(instance, &cli_inst, ".Client.[DUID=='%s']", duid);
-        if(amxc_llist_size(&cli_inst) != 0) {
-            const char* path = GET_FIRST_STRING_LIST(&cli_inst);
-            client_obj = amxd_dm_findf(dhcp6_get_dm(), "%s", path);
-        }
-        if(client_obj == NULL) {
-            amxd_trans_t trans;
-            amxd_trans_init(&trans);
-            amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
-            amxd_trans_select_object(&trans, instance);
-            amxd_trans_select_pathf(&trans, ".Client.");
-            amxd_trans_add_inst(&trans, 0, NULL);
-            amxd_trans_set_value(cstring_t, &trans, "DUID", duid);
-            amxd_trans_apply(&trans, dhcp6_get_dm());
-            retval = amxd_trans_apply(&trans, dhcp6_get_dm());
-            amxd_trans_clean(&trans);
-            if(retval != amxd_status_ok) {
-                SAH_TRACEZ_ERROR(ME, "Problem creating client with DUID: %s", duid);
-            } else {
-                amxd_object_resolve_pathf(instance, &cli_inst, ".Client.[DUID=='%s'].", duid);
-                if(amxc_llist_size(&cli_inst) != 0) {
-                    const char* path = GET_FIRST_STRING_LIST(&cli_inst);
-                    client_obj = amxd_dm_findf(dhcp6_get_dm(), "%s", path);
-                }
-            }
-        }
-        if(client_obj != NULL) {
-            dm_remove_leases(client_obj, client);
-            amxc_var_for_each(entry, client) {
-                const char* ipv6 = GET_CHAR(entry, "address");
-                if(ipv6 != NULL) {
-                    dm_update_leases(client_obj, entry);
-                }
-            }
-        }
-        amxc_llist_clean(&cli_inst, amxc_string_list_it_free);
-    }
 exit:
-    free(alias);
+    free(validt);
+    free(preferredt);
+    amxd_trans_clean(&trans);
+    amxc_string_clean(&prefix_str);
+    return;
+}
+
+/**
+ * @brief
+ * Add a client to the pool data model.
+ *
+ * @param client The client object to add.
+ * @param pool The pool to add the client to.
+ */
+static void dm_add_client(amxc_var_t* client, amxd_object_t* pool) {
+    amxd_trans_t trans;
+    amxc_llist_t cli_inst;
+    amxd_object_t* client_obj = NULL;
+    amxc_var_t* leases = NULL;
+    const char* path = NULL;
+    const char* duid = NULL;
+    int retval = 0;
+
+    amxc_llist_init(&cli_inst);
+    amxd_trans_init(&trans);
+    amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
+
+    when_null_trace(client, exit, ERROR, "Cannot add null client to pool.");
+    when_null_trace(pool, exit, ERROR, "cannot add client to null pool.");
+
+    duid = amxc_var_key(client);
+    when_null_trace(duid, exit, ERROR, "No DUID given to the client by dhcpv6 server.");
+
+    amxd_trans_select_object(&trans, pool);
+    amxd_trans_select_pathf(&trans, ".Client.");
+    amxd_trans_add_inst(&trans, 0, NULL);
+    amxd_trans_set_value(cstring_t, &trans, "DUID", duid);
+    retval = amxd_trans_apply(&trans, dhcp6_get_dm());
+    when_failed_trace(retval, exit, ERROR, "Unable to add client instance with duid %s.", duid);
+
+    amxd_object_resolve_pathf(pool, &cli_inst, ".Client.[DUID=='%s'].", duid);
+    when_false_trace(amxc_llist_size(&cli_inst) == 1, exit, ERROR, "Unable to get back client.");
+    path = GET_FIRST_STRING_LIST(&cli_inst);
+    client_obj = amxd_dm_findf(dhcp6_get_dm(), "%s", path);
+
+    leases = GET_ARG(client, "ipv6-addr");
+    if(leases != NULL) {
+        amxc_var_for_each(lease, leases) {
+            dm_add_lease(lease, client_obj);
+        }
+    } else {
+        SAH_TRACEZ_INFO(ME, "No ipv6 address given.");
+    }
+
+    leases = GET_ARG(client, "ipv6-prefix");
+    if(leases != NULL) {
+        amxc_var_for_each(lease, leases) {
+            dm_add_lease(lease, client_obj);
+        }
+    } else {
+        SAH_TRACEZ_INFO(ME, "No ipv6 prefix given.");
+    }
+
+exit:
+    amxc_llist_clean(&cli_inst, amxc_string_list_it_free);
+    amxd_trans_clean(&trans);
+    return;
+}
+
+/**
+ * @brief
+ * Remove a client from the dhcpv6 pool data model.
+ *
+ * @param templ Template object.
+ * @param client Client to delete.
+ * @param priv Client's pool private data.
+ * @return int 0 always.
+ */
+static int dm_remove_client(UNUSED amxd_object_t* templ,
+                            amxd_object_t* client,
+                            UNUSED void* priv) {
+    when_null_trace(client, exit, WARNING, "Client to suppress is null.");
+    amxd_object_emit_del_inst(client);
+    amxd_object_delete(&client);
+exit:
     return 0;
 }
 
-int dm_mngr_update_leases(UNUSED const char* func_name,
-                          amxc_var_t* args,
-                          UNUSED amxc_var_t* ret) {
-    amxd_dm_t* dm = dhcp6_get_dm();
-    amxd_object_t* pools = amxd_dm_findf(dm, "DHCPv6.Server.Pool.");
+/**
+ * @brief
+ * Add leases to the correct pool server. Remove all lease before.
+ *
+ * @param function_name Name of the function called.
+ * @param args Leases to add.
+ * @param ret The return variant.
+ */
+int dm_mngr_set_leases(UNUSED const char* function_name,
+                       amxc_var_t* args,
+                       UNUSED amxc_var_t* ret) {
+    amxd_status_t status = amxd_status_unknown_error;
+    amxd_object_t* pools = amxd_dm_findf(dhcp6_get_dm(), "DHCPv6.Server.Pool.");
 
-    amxd_object_for_all(pools, ".*", dm_update_clients, args);
+    SAH_TRACEZ_INFO(ME, "In set leases.");
 
-    return 0;
+    when_null_trace(args, exit, ERROR, "Unable get to data from call.");
+
+    amxd_object_for_each(instance, it, pools) {
+        amxd_object_t* pool = amxc_container_of(it, amxd_object_t, it);
+        server_info_t* info = (server_info_t*) pool->priv;
+        if((info != NULL) && (info->intf_name != NULL) && (strncmp(info->intf_name, amxc_var_key(amxc_var_get_first(args)), strlen(info->intf_name)) == 0)) {
+            amxd_object_for_all(info->obj, ".Client.*", dm_remove_client, info);
+            amxc_var_for_each(client, amxc_var_get_first(args)) {
+                dm_add_client(client, info->obj);
+            }
+        }
+    }
+    status = amxd_status_ok;
+exit:
+    return status;
 }

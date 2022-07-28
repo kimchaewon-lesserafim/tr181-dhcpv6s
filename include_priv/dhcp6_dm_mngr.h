@@ -70,42 +70,28 @@ extern "C" {
 #include "dm_dhcp6.h"
 
 int PRIVATE dhcp6s_dm_mngr_init(void);
-int PRIVATE dhcp6s_dm_mngr_cleanup(void);
 
-// datamodel manager common functions
+// manager related function
 int PRIVATE dm_mngr_create(amxd_object_t* object,
                            const char* alias,
                            amxc_var_t* parameters,
                            amxc_var_t* ret);
 
-int PRIVATE dm_mngr_update(amxd_object_t* object,
-                           amxc_var_t* parameters);
+// utilities function
+const char* PRIVATE dm_mngr_get_interface_alias(const char* interface);
+uint32_t PRIVATE dm_mngr_pool_interface_matches(const char* interface);
+amxd_status_t set_alias(amxc_var_t* params);
 
-int PRIVATE dm_mngr_remove(amxd_object_t* object,
-                           const char* alias);
-
-// data model manager interface - used by controllers
 
 // pool related
-int PRIVATE dm_mngr_add_pool(const char* alias,
-                             amxc_var_t* args,
-                             amxc_var_t* ret);
-
-int PRIVATE dm_mngr_update_pool(const char* alias,
-                                amxc_var_t* args,
-                                amxc_var_t* ret);
-
-int PRIVATE dm_mngr_remove_pool(const char* alias,
-                                amxc_var_t* args,
-                                amxc_var_t* ret);
-
-uint32_t dm_mngr_pool_interface_matches(const char* interface);
-char* dm_mngr_get_interface_alias(const char* interface);
+amxd_status_t PRIVATE disable_pool(amxd_object_t* pool);
+amxd_status_t PRIVATE enable_pool(amxd_object_t* pool);
+amxd_status_t PRIVATE sync_pool_status(amxd_object_t* pool);
 
 // leases related
-int PRIVATE dm_mngr_update_leases(const char* alias,
-                                  amxc_var_t* args,
-                                  amxc_var_t* ret);
+int dm_mngr_set_leases(UNUSED const char* function_name,
+                       amxc_var_t* args,
+                       amxc_var_t* ret);
 
 #ifdef __cplusplus
 }

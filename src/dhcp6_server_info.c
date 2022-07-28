@@ -63,9 +63,6 @@
 #include <string.h>
 #include <stdlib.h>
 
-#include <debug/sahtrace.h>
-#include <debug/sahtrace_macros.h>
-
 #include <amxc/amxc_variant.h>
 #include <amxc/amxc_lqueue.h>
 #include <amxp/amxp_signal.h>
@@ -74,8 +71,6 @@
 #include "dhcp6_server_info.h"
 #include "dm_dhcp6.h"
 #include "dhcp6_priv.h"
-
-#define ME "dhcpv6s"
 
 /**
  * @brief
@@ -227,7 +222,6 @@ exit:
     return;
 }
 
-
 /**
  * @brief
  * Clear the data allocated in a server_info structure
@@ -241,6 +235,9 @@ void server_info_clear(server_info_t* info) {
     }
     if(info->q_prefix != NULL) {
         netmodel_closeQuery(info->q_prefix);
+    }
+    if(info->q_name != NULL) {
+        netmodel_closeQuery(info->q_name);
     }
     if(info->obj != NULL) {
         info->obj->priv = NULL;
@@ -349,15 +346,13 @@ exit:
 
 /**
  * @brief
- * Subscribe to netmodel queries and initialise the interface path in the private data of the model.
+ * Fill the pool information private data with interface parameters.
  *
  * @param obj The amxd pool object.
  */
-void server_info_enable(amxd_object_t* obj) {
+static void server_info_get_intf_params(amxd_object_t* obj) {
     server_info_t* info = NULL;
     char* intf_path = NULL;
-
-    SAH_TRACEZ_INFO(ME, "Enabling NetModel query subscription.");
 
     when_null_trace(obj, exit, ERROR, "Cannot get the pool object.");
     when_null_trace(obj->priv, exit, ERROR, "Cannot get private server info data from pool object.");
@@ -367,6 +362,27 @@ void server_info_enable(amxd_object_t* obj) {
     when_null_trace(intf_path, exit, ERROR, "Cannot get the interface entry from the pool object.");
     free(info->intf_path);
     info->intf_path = intf_path;
+
+    free(info->intf_name);
+    info->intf_name = amxc_var_dyncast(cstring_t, netmodel_getFirstParameter(intf_path, "NetDevName", NULL, netmodel_traverse_down));
+    when_null_trace(info->intf_name, exit, ERROR, "Cannot get the interface name from NetModel.");
+exit:
+    return;
+}
+
+/**
+ * @brief
+ * Subscribe to netmodel queries and initialise the interface path in the private data of the model.
+ *
+ * @param obj The amxd pool object.
+ */
+void server_info_enable(amxd_object_t* obj) {
+    SAH_TRACEZ_INFO(ME, "Enabling NetModel query subscription.");
+
+    when_null_trace(obj, exit, ERROR, "Cannot get the pool object.");
+    when_null_trace(obj->priv, exit, ERROR, "Cannot get private server info data from pool object.");
+
+    server_info_get_intf_params(obj);
     server_info_open_queries(obj);
 exit:
     return;

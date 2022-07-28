@@ -67,6 +67,11 @@ extern "C" {
 #endif
 
 #include "dhcp6_priv.h"
+#include "dhcp6_dm_mngr.h"
+#include "dhcp6_server_info.h"
+
+#include <debug/sahtrace.h>
+#include <debug/sahtrace_macros.h>
 
 #include <amxd/amxd_object.h>
 #include <amxd/amxd_object_event.h>
@@ -74,9 +79,12 @@ extern "C" {
 #include <amxd/amxd_action.h>
 
 #define MOD_DHCPV6S_UCI "mod-dhcpv6s-uci"
+#define MOD_DHCPV6S_ODHCPD "mod-dhcpv6s-odhcpd"
 #define MOD_DM_MNGR     "dm-mngr"
 #define POOL_NAME       "pool-name"
 #define PARAMS          "parameters"
+
+#define ME "dhcpv6s"
 
 void _dhcpv6s_pool_added(const char* const event_name,
                          const amxc_var_t* const event_data,

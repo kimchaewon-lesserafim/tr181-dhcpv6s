@@ -61,7 +61,7 @@
 ****************************************************************************/
 
 #if !defined(__FIREWALL_H__)
-#define __FIREWALL_H__
+#define __FIREWALL_UTILITY_H__
 
 #ifdef __cplusplus
 extern "C"
@@ -96,4 +96,4 @@ void firewall_close_dhcp_port(amxd_object_t* pool);
 }
 #endif
 
-#endif // __FIREWALL_H__
+#endif // __FIREWALL_UTILITY_H__

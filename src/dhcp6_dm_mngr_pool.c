@@ -63,47 +63,56 @@
 #include <stdlib.h>
 
 #include "dhcp6_dm_mngr.h"
-
-#define ME "dmmngr"
+#include "dm_dhcp6.h"
 
 /**
  * @brief
- * Get the Alias of the IP.Interface object.
+ * Set up the server information private data and configure the pool to be enable.
+ * It also enable DNS and NTP server if they are available.
  *
- * @param interface Path to the IP.Interface object.
- * @return char* Alias of the IP.Interface object.
+ * @param pool The amxd pool object.
+ * @return amxd_status_ok if everything is well configured
  */
-char* dm_mngr_get_interface_alias(const char* interface) {
-    amxc_var_t ret;
-    amxc_var_init(&ret);
-    amxc_string_t path;
-    amxc_string_init(&path, 0);
-    amxc_string_setf(&path, "%sAlias", interface);
-    amxb_bus_ctx_t* ctx = amxb_be_who_has("IP.");
-    char* if_alias = NULL;
-    if(amxb_get(ctx, amxc_string_get(&path, 0), 0, &ret, 3) == AMXB_STATUS_OK) {
-        if_alias = amxc_var_dyncast(cstring_t, GET_ARG(amxc_var_get_first(GET_ARG(&ret, "0")), "Alias"));
+amxd_status_t enable_pool(amxd_object_t* pool) {
+    amxd_status_t status = amxd_status_ok;
+    server_info_t* info = NULL;
+
+    when_null_trace(pool, exit, ERROR, "Cannot get pool object.");
+
+    if(pool->priv == NULL) {
+        server_info_create(pool);
     }
-    amxc_string_clean(&path);
-    amxc_var_clean(&ret);
-    return if_alias;
+
+    info = (server_info_t*) pool->priv;
+    when_null_trace(info, exit, ERROR, "Cannot get server info from pool object.");
+    info->flags.bit.enable = 1;
+    server_info_enable(pool);
+exit:
+    return status;
 }
 
 /**
  * @brief
- * Check if the interface path given exist in the data model.
+ * Clear the server information private data and configure the pool to be disable.
+ * It also disable DNS and NTP server.
  *
- * @param interface IP.Interface object path.
- * @return uint32_t 0 if the IP.Interface object exist.
+ * @param pool The amxd pool object.
+ * @return amxd_status_ok if everything for the pool is close.
  */
-uint32_t dm_mngr_pool_interface_matches(const char* interface) {
-    uint32_t result = 1;
-    amxc_llist_t matches;
-    amxc_llist_init(&matches);
+amxd_status_t disable_pool(amxd_object_t* pool) {
+    amxd_status_t status = amxd_status_unknown_error;
+    server_info_t* info = NULL;
 
-    amxd_object_t* pools = amxd_dm_findf(dhcp6_get_dm(), "DHCPv6.Server.Pool.");
-    amxd_object_resolve_pathf(pools, &matches, ".[Interface=='%s'].*", interface);
-    result = amxc_llist_size(&matches);
-    amxc_llist_clean(&matches, amxc_string_list_it_free);
-    return result;
+    when_null_trace(pool, exit, ERROR, "Cannot get pool object.");
+    if(pool->priv == NULL) {
+        server_info_create(pool);
+    }
+    info = (server_info_t*) pool->priv;
+    when_null_trace(info, exit, ERROR, "Cannot get server info from pool object.");
+    info->flags.bit.enable = 0;
+    server_info_disable(pool);
+    status = sync_pool_status(pool);
+    when_failed_trace(status, exit, ERROR, "Cannot sync status.");
+exit:
+    return status;
 }

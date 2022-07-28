@@ -61,14 +61,9 @@
 ****************************************************************************/
 #include <string.h>
 #include <stdlib.h>
-#include <debug/sahtrace.h>
-#include <debug/sahtrace_macros.h>
 
 #include "dm_dhcp6.h"
 #include "dhcp6_dm_mngr.h"
-#include "dhcp6_server_info.h"
-
-#define ME "dm"
 
 /**
  * @brief
@@ -159,7 +154,7 @@ static amxd_status_t remove_pool(amxd_object_t* pool) {
     when_failed_trace(status, exit, ERROR, "Cannot get parameter from pool object.");
     status = set_alias(params);
     when_failed_trace(status, exit, ERROR, "Unable to set alias.");
-    controller = amxd_object_get_value(cstring_t, pool, "Controller", NULL);
+    controller = amxd_object_get_value(cstring_t, pool, "ConfigController", NULL);
     when_null_trace(controller, exit, ERROR, "Cannot get controller from pool.");
     status = amxm_execute_function(controller,
                                    MOD_DHCPV6S_UCI,

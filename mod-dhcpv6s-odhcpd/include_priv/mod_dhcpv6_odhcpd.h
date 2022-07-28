@@ -78,14 +78,16 @@ extern "C" {
 #include <amxb/amxb_operators.h>
 #include <amxb/amxb_be_mngr.h>
 
-#define MOD_DHCPV6S_UCI "mod-dhcpv6s-odhcpd"
+#define MOD_DHCPV6S_ODHCPD "mod-dhcpv6s-odhcpd"
 #define MOD_DM_MNGR     "dm-mngr"
 
-void odhcpd_poll_leases(amxp_timer_t* timer,
-                        void* priv);
+#define ME "dhcpv6s-odhcpd"
 
 #ifdef __cplusplus
 }
 #endif
+
+void odhcpd_get_leases(amxp_timer_t* timer,
+                       UNUSED void* priv);
 
 #endif // __MOD_DHCPV6S_ODHCPD_H__

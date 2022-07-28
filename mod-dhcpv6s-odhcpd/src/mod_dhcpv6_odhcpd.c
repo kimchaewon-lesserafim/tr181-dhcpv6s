@@ -61,119 +61,129 @@
 ****************************************************************************/
 #include <stdlib.h>
 #include <string.h>
+#include <stdio.h>
 #include <debug/sahtrace.h>
+#include <debug/sahtrace_macros.h>
 
 #include "mod_dhcpv6_odhcpd.h"
 
-#define ODHCPD_DEFAULT_TIMER    20000
+static amxp_timer_t* timer;
 
-#define ME "odhcpd"
+#define DEFAULT_TIMER 20000
 
-static amxp_timer_t* odhcpd_timer;
-
-static void odhcpd_fill_validtime(amxc_var_t* lease, amxc_var_t* valid) {
-    if((lease != NULL) && (valid != NULL)) {
-        amxc_var_set(int32_t, GET_ARG(lease, "preferred-lifetime"), amxc_var_constcast(int32_t, valid));
-        amxc_var_set(int32_t, GET_ARG(lease, "valid-lifetime"), amxc_var_constcast(int32_t, valid));
+/**
+ * @brief
+ * Calculate the end of the lease time.
+ *
+ * @param time The end time of the lease.
+ * @param seconds The lease duration in seconds.
+ */
+static void dm_calculate_time(amxc_ts_t* time, int32_t seconds) {
+    if(seconds > 0) {
+        amxc_ts_now(time);
+        time->sec += seconds;
+    } else {
+        const char* str_exp = "9999-12-31T23:59:59Z";
+        amxc_ts_parse(time, str_exp, strlen(str_exp));
     }
 }
 
-void odhcpd_poll_leases(UNUSED amxp_timer_t* timer,
-                        UNUSED void* priv) {
-    int status = -1;
-    amxc_var_t ret;
-    amxc_var_t output;
-    amxc_var_init(&ret);
-    amxc_var_init(&output);
-    amxc_var_set_type(&output, AMXC_VAR_ID_HTABLE);
-    amxb_bus_ctx_t* ctx = amxb_be_who_has("dhcp.");
+/**
+ * @brief
+ * Return the local leases for a selected interface.
+ *
+ * @param timer The timer that call back this function.
+ * @param priv private information pass through calls.
+ */
+void odhcpd_get_leases(UNUSED amxp_timer_t* local_timer,
+                       UNUSED void* priv) {
+    amxc_var_t* first_table;
+    amxc_var_t* device;
+    amxc_var_t ret_call;
+    amxb_bus_ctx_t* ctx = NULL;
 
-    when_failed(amxb_call(ctx, "dhcp.", "ipv6leases", NULL, &ret, 3), exit);
-    amxc_var_for_each(var, GETP_ARG(&ret, "0.device")) {
-        //real interface, needs conversion to tr181-ip alias
-        const char* name = NULL;
-        amxc_string_t path;
-        amxc_var_t tmp;
-        amxc_string_init(&path, 0);
-        amxc_var_init(&tmp);
-        const char* r_iface = amxc_var_key(var);
-        amxc_var_t* leases = GET_ARG(var, "leases");
+    amxc_var_init(&ret_call);
 
-        amxc_string_setf(&path, "IP.Interface.[Name=='%s'].Alias", r_iface);
-        if(amxb_get(ctx, amxc_string_get(&path, 0), 0, &tmp, 3) == AMXB_STATUS_OK) {
-            name = GET_CHAR(amxc_var_get_first(GET_ARG(&tmp, "0")), "Alias");
-        } else {
-            SAH_TRACEZ_ERROR(ME, "Could not resolve iface alias");
-        }
-        if((name != NULL) && (leases != NULL)) {
-            amxc_var_t clients;
-            amxc_var_init(&clients);
-            amxc_var_set_type(&clients, AMXC_VAR_ID_HTABLE);
-            amxc_var_for_each(lease, leases) {
-                const char* duid = GET_CHAR(lease, "duid");
-                amxc_var_t* ipv6addr = GET_ARG(lease, "ipv6-addr");
-                amxc_var_t* valid = GET_ARG(lease, "valid");
-                if(ipv6addr == NULL) {
-                    ipv6addr = GET_ARG(lease, "ipv6-prefix");
-                }
-                if((duid != NULL) && (ipv6addr != NULL)) {
-                    amxc_var_t* lease_list = GET_ARG(&clients, duid);
-                    if(lease_list == NULL) {
-                        amxc_var_t* list = amxc_var_add_key(amxc_llist_t,
-                                                            &clients,
-                                                            duid,
-                                                            amxc_var_constcast(amxc_llist_t, ipv6addr));
-                        amxc_var_for_each(elem, list) {
-                            odhcpd_fill_validtime(elem, valid);
-                        }
-                    } else {
-                        amxc_var_for_each(ipv6, ipv6addr) {
-                            amxc_var_t* entry = amxc_var_add(amxc_htable_t,
-                                                             lease_list,
-                                                             amxc_var_constcast(amxc_htable_t, ipv6));
-                            odhcpd_fill_validtime(entry, valid);
-                        }
-                    }
-                }
+    ctx = amxb_be_who_has("dhcp.");
+    when_failed_trace(amxb_call(ctx, "dhcp.", "ipv6leases", NULL, &ret_call, 3), exit, ERROR, "Unable to get the leases from odhcpd.");
+
+    first_table = amxc_var_get_first(&ret_call);
+    when_null_trace(first_table, exit, ERROR, "No table in dhcp.ipv6leases().");
+    device = GET_ARG(first_table, "device");
+    when_null_trace(device, exit, ERROR, "No devices entry in the first table of dhcp.ipv6leases().");
+
+    amxc_var_for_each(intf, device) {
+        int status = 1;
+        amxc_var_t data;
+        amxc_var_t ret;
+        amxc_var_t* params;
+
+        amxc_var_init(&data);
+        amxc_var_init(&ret);
+
+        amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
+        params = amxc_var_add_key(amxc_htable_t, &data, amxc_var_key(intf), NULL);
+
+        amxc_var_for_each(lease, GET_ARG(intf, "leases")) {
+            bool prefix = GET_ARG(lease, "ipv6-addr") == NULL;
+            amxc_var_t* client = amxc_var_add_key(amxc_htable_t, params, GET_CHAR(lease, "duid"), NULL);
+            when_null_trace(client, exit_lease_build, ERROR, "Unable to add %s key to return data.", GET_CHAR(lease, "duid"));
+            amxc_var_t* ip_addr_list = amxc_var_add_key(amxc_llist_t, client, prefix ? "ipv6-prefix" : "ipv6-addr", NULL);
+            when_null_trace(client, exit_lease_build, ERROR, "Unable to add ipv6-addr key to return data.");
+            amxc_var_for_each(ip_addr, GET_ARG(lease, prefix ? "ipv6-prefix" : "ipv6-addr")) {
+                amxc_var_t* ip_addr_cpy = amxc_var_add(amxc_htable_t, ip_addr_list, NULL);
+                amxc_ts_t validt;
+                amxc_ts_t preferredt;
+                dm_calculate_time(&validt, GET_INT32(ip_addr, "valid-lifetime"));
+                dm_calculate_time(&preferredt, GET_INT32(ip_addr, "preferred-lifetime"));
+                amxc_var_add_key(cstring_t, ip_addr_cpy, "address", GETP_CHAR(ip_addr, "address"));
+                amxc_var_add_key(uint32_t, ip_addr_cpy, "prefix-length", GET_UINT32(lease, "prefix-length"));
+                amxc_var_add_key(amxc_ts_t, ip_addr_cpy, "valid-lifetime", &validt);
+                amxc_var_add_key(amxc_ts_t, ip_addr_cpy, "preferred-lifetime", &preferredt);
             }
-            amxc_var_add_key(amxc_htable_t,
-                             &output,
-                             name,
-                             amxc_var_constcast(amxc_htable_t, &clients));
-            amxc_var_clean(&clients);
         }
-        amxc_var_clean(&tmp);
-        amxc_string_clean(&path);
 
+exit_lease_build:
+        if(amxc_var_get_first(params) != NULL) {
+            status = amxm_execute_function("self",
+                                           MOD_DM_MNGR,
+                                           "set-leases",
+                                           &data,
+                                           &ret);
+        }
+        if(status != 0) {
+            SAH_TRACEZ_WARNING(ME, "Cannot update lease for %s.", amxc_var_key(intf));
+        }
+        amxc_var_clean(&data);
+        amxc_var_clean(&ret);
     }
-    amxc_var_clean(&ret);
-
-    if(amxc_var_get_first(&output) != NULL) {
-        when_failed(amxm_execute_function("self",
-                                          MOD_DM_MNGR,
-                                          "update-leases",
-                                          &output,
-                                          &ret), exit);
-    }
-
-    status = 0;
 exit:
-    if(status != 0) {
-        SAH_TRACEZ_ERROR(ME, "error polling odhcpd ipv6leases");
-    }
-    amxc_var_clean(&ret);
-    amxc_var_clean(&output);
-    amxp_timer_start(odhcpd_timer, ODHCPD_DEFAULT_TIMER);
+    amxp_timer_start(timer, DEFAULT_TIMER);
+    amxc_var_clean(&ret_call);
+    return;
 }
 
+/**
+ * @brief
+ * Start and register functions for the odhcpd module.
+ * It also start the polling of the odhcpd server for leases.
+ *
+ * @return AMXM_CONSTRUCTOR always return 0.
+ */
 static AMXM_CONSTRUCTOR dhcpv6_odhcpd_start(void) {
-    amxp_timer_new(&odhcpd_timer, odhcpd_poll_leases, NULL);
-    amxp_timer_start(odhcpd_timer, 3000);
+    amxp_timer_new(&timer, odhcpd_get_leases, NULL);
+    amxp_timer_start(timer, 3000);
     return 0;
 }
 
+/**
+ * @brief
+ * Stop and clean the odhcpd module.
+ * It also stop the polling of the odhcpd server.
+ *
+ * @return AMXM_DESTRUCTOR always return 0.
+ */
 static AMXM_DESTRUCTOR dhcpv6_odhcpd_stop(void) {
-    amxp_timer_delete(&odhcpd_timer);
-
+    amxp_timer_delete(&timer);
     return 0;
 }

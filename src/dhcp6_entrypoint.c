@@ -60,12 +60,9 @@
 **
 ****************************************************************************/
 
-#include <debug/sahtrace.h>
-
 #include "dhcp6_priv.h"
 #include "dhcp6_dm_mngr.h"
-
-#define ME "main"
+#include "dm_dhcp6.h"
 
 typedef struct _dhcp6 {
     amxd_dm_t* dhcp6_dm;
@@ -89,7 +86,6 @@ static int dhcp6_init(amxd_dm_t* dm, amxo_parser_t* parser) {
 static int dhcp6_cleanup(UNUSED amxd_dm_t* dm, UNUSED amxo_parser_t* parser) {
     dhcp6.dhcp6_dm = NULL;
     dhcp6.parser = NULL;
-    dhcp6s_dm_mngr_cleanup();
     return 0;
 }
 

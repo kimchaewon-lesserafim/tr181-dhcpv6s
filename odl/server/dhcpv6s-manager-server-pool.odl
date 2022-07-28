@@ -10,14 +10,25 @@
             on action add-inst call add_ordered_instance;
             on action destroy call remove_ordered_instance;
             /**
-             * Datamodel controller
-             * select which module to use to notify of datamodel changes
+             * Datamodel config controller
+             * select which module to use to config DHCPv6 server deamon
              *
              * @version 1.0
              * type: string
              */
-            %protected %read-only string Controller = "mod-dhcpv6s-uci" {
-                on action validate call check_is_empty_or_in "DHCPv6.Server.SupportedControllers";
+            %protected %read-only string ConfigController = "mod-dhcpv6s-uci" {
+                on action validate call check_is_empty_or_in "DHCPv6.Server.SupportedConfigControllers";
+            }
+
+            /**
+             * Datamodel server deamon controller
+             * select which module to use to get DHCPv6 server data
+             *
+             * @version 1.0
+             * type: string
+             */
+            %protected %read-only string ServerController = "mod-dhcpv6s-odhcpd" {
+                on action validate call check_is_empty_or_in "DHCPv6.Server.SupportedServerControllers";
             }
 
             /**

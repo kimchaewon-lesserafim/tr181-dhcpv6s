@@ -88,13 +88,6 @@ int _dhcp6_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser);
 amxd_dm_t* dhcp6_get_dm(void);
 amxo_parser_t* dhcp6_get_parser(void);
 amxc_var_t* dhcp6_get_config(void);
-amxb_bus_ctx_t* dhcp6_con_ctx(amxo_parser_t* parser);
-
-amxd_status_t disable_pool(amxd_object_t* pool);
-amxd_status_t enable_pool(amxd_object_t* pool);
-
-amxd_status_t sync_pool_status(amxd_object_t* pool);
-amxd_status_t set_alias(amxc_var_t* params);
 
 #ifdef __cplusplus
 }

@@ -204,5 +204,6 @@ void test_can_load_module(UNUSED void** state) {
 void test_call_poll(UNUSED void** state) {
     expect_function_call(__wrap_amxb_call);
     expect_function_call(__wrap_amxm_execute_function);
-    odhcpd_poll_leases(NULL, NULL);
+    odhcpd_get_leases(NULL, NULL);
+
 }

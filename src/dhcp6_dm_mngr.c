@@ -60,13 +60,10 @@
 **
 ****************************************************************************/
 
-#include <debug/sahtrace.h>
-#include <debug/sahtrace_macros.h>
-
 #include "dhcp6_dm_mngr.h"
+#include "dm_dhcp6.h"
+#include "dhcp6_server_info.h"
 #include "firewall_utility.h"
-
-#define ME "dmmngr"
 
 /**
  * @brief
@@ -120,7 +117,9 @@ exit:
 static int dm_mngr_load_controllers(void) {
     int retval = 1;
 
-    retval = load_list_controller("${mod-path}/", "SupportedControllers");
+    retval = load_list_controller("${mod-path}/", "SupportedConfigControllers");
+    when_failed_trace(retval, exit, ERROR, "Unable to load server controller.");
+    retval = load_list_controller("${mod-path}/", "SupportedServerControllers");
     when_failed_trace(retval, exit, ERROR, "Unable to load server controller.");
     retval = load_list_controller("/usr/lib/amx/modules/", "SupportedFWControllers");
     when_failed_trace(retval, exit, ERROR, "Unable to load firewall controller.");
@@ -143,21 +142,10 @@ int dhcp6s_dm_mngr_init(void) {
 
     when_failed(amxm_module_register(&mod, so, MOD_DM_MNGR), exit);
 
-    amxm_module_add_function(mod, "update-leases", dm_mngr_update_leases);
+    amxm_module_add_function(mod, "set-leases", dm_mngr_set_leases);
 
     retval = dm_mngr_load_controllers();
-
     when_failed_trace(retval, exit, ERROR, "Unable to load controllers.");
 exit:
     return retval;
-}
-
-/**
- * @brief
- * Clean DHCPv6 server datas.
- *
- * @return int 0 always.
- */
-int dhcp6s_dm_mngr_cleanup(void) {
-    return 0;
 }

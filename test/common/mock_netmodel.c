@@ -156,7 +156,7 @@ netmodel_query_t* __wrap_netmodel_openQuery_getFirstParameter(const char* intf,
 
     netmodel_query_t* q = malloc(sizeof(netmodel_query_t*));
 
-    amxc_var_set(cstring_t, &name, "lan");
+    amxc_var_set(cstring_t, &name, "dummypool");
 
     handler(NULL, &name, userdata);
 

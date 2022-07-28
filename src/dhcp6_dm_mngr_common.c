@@ -63,76 +63,238 @@
 #include <stdlib.h>
 
 #include "dhcp6_dm_mngr.h"
+#include "dm_dhcp6.h"
+#include "firewall_utility.h"
 
-#define ME "dmmngr"
+/**
+ * @brief
+ * Get the Alias of the IP.Interface object.
+ *
+ * @param interface Path to the IP.Interface object.
+ * @return char* Alias of the IP.Interface object.
+ */
+const char* dm_mngr_get_interface_alias(const char* interface) {
+    amxc_var_t ret;
+    amxc_string_t path;
+    amxb_bus_ctx_t* ctx;
+    const char* if_alias = NULL;
 
-static void dm_mngr_set_parameters(amxd_trans_t* transaction, amxc_var_t* parameters) {
-    amxc_var_for_each(param, parameters) {
-        const char* param_name = amxc_var_key(param);
-        amxd_trans_set_param(transaction, param_name, param);
+    amxc_var_init(&ret);
+    amxc_string_init(&path, 0);
+
+    when_null_trace(interface, exit, ERROR, "No interface given to get the Alias.");
+
+    amxc_string_setf(&path, "%sAlias", interface);
+    ctx = amxb_be_who_has("IP.");
+
+    if(amxb_get(ctx, amxc_string_get(&path, 0), 0, &ret, 3) == AMXB_STATUS_OK) {
+        if_alias = GETP_CHAR(&ret, "0.0.Alias");
     }
+exit:
+    amxc_string_clean(&path);
+    amxc_var_clean(&ret);
+    return if_alias;
 }
 
-int dm_mngr_create(amxd_object_t* object,
-                   const char* alias,
-                   amxc_var_t* parameters,
-                   UNUSED amxc_var_t* ret) {
-    int retval = -1;
-    amxd_dm_t* dm = dhcp6_get_dm();
-    amxd_trans_t transaction;
+/**
+ * @brief
+ * Check if the interface path given exist in the data model.
+ *
+ * @param interface IP.Interface object path.
+ * @return uint32_t 0 if the IP.Interface object exist.
+ */
+uint32_t dm_mngr_pool_interface_matches(const char* interface) {
+    uint32_t result = 1;
+    amxd_object_t* pools = amxd_dm_findf(dhcp6_get_dm(), "DHCPv6.Server.Pool.");
+    amxc_llist_t matches;
 
-    amxd_trans_init(&transaction);
-    amxd_trans_set_attr(&transaction, amxd_tattr_change_ro, true);
+    amxc_llist_init(&matches);
 
-    amxd_trans_select_object(&transaction, object);
-    amxd_trans_add_inst(&transaction, 0, alias);
-    dm_mngr_set_parameters(&transaction, parameters);
-
-    if(amxd_trans_apply(&transaction, dm) == amxd_status_ok) {
-        amxc_var_set(uint32_t, ret, amxd_object_get_index(transaction.current));
-        retval = 0;
-    }
-
-    amxd_trans_clean(&transaction);
-    return retval;
+    amxd_object_resolve_pathf(pools, &matches, ".[Interface=='%s'].*", interface);
+    result = amxc_llist_size(&matches);
+    amxc_llist_clean(&matches, amxc_string_list_it_free);
+    return result;
 }
 
-int dm_mngr_update(amxd_object_t* object,
-                   amxc_var_t* parameters) {
+/**
+ * @brief
+ * Set the alias parameter to be compatible with uci alias.
+ *
+ * @param params The htable variant with an Alias filed to be changed.
+ * @return amxd_status_ok if the Alias filed is correctly changed.
+ */
+amxd_status_t set_alias(amxc_var_t* params) {
+    int status = -1;
+    const char* alias = NULL;
+    amxc_string_t alias_string;
 
-    int retval = -1;
-    amxd_dm_t* dm = dhcp6_get_dm();
-    amxd_trans_t transaction;
+    amxc_string_init(&alias_string, 0);
 
-    amxd_trans_init(&transaction);
-    amxd_trans_set_attr(&transaction, amxd_tattr_change_ro, true);
+    when_null_trace(params, exit, ERROR, "Cannot get parameter htable.");
 
-    amxd_trans_select_object(&transaction, object);
-    dm_mngr_set_parameters(&transaction, parameters);
+    alias = GET_CHAR(params, "Alias");
+    when_null_trace(alias, exit, ERROR, "Unable to get Alias from parameter.");
 
-    if(amxd_trans_apply(&transaction, dm) == amxd_status_ok) {
-        retval = 0;
-    }
+    amxc_string_set(&alias_string, alias);
+    amxc_string_replace(&alias_string, "-", "_", UINT32_MAX);
 
-    amxd_trans_clean(&transaction);
-    return retval;
+    amxc_var_add_key(cstring_t, params, "dhcpv6s181alias", alias);
+    status = amxc_var_push(amxc_string_t, GET_ARG(params, "Alias"), &alias_string);
+    when_failed_trace(status, exit, ERROR, "Unable to push alias in parameters.");
+
+    status = amxd_status_ok;
+exit:
+    amxc_string_clean(&alias_string);
+    return status;
 }
 
-int dm_mngr_remove(amxd_object_t* object,
-                   const char* alias) {
-    int retval = -1;
-    amxd_dm_t* dm = dhcp6_get_dm();
-    amxd_trans_t transaction;
+/**
+ * @brief
+ * Fill the buffer with a list of DNS server IP.
+ *
+ * /!\ for now, only the lan IPv6 addresses are given /!\
+ *
+ * @param buffer Buffer to fill with DNS IP.
+ */
+static void get_dns_servers(amxc_var_t* buffer, server_info_t* info) {
+    amxc_var_t* lan6_addr = NULL;
 
-    amxd_trans_init(&transaction);
+    when_null_trace(buffer, exit, ERROR, "Buffer not initialised.");
+    when_null_trace(info, exit, ERROR, "Private server info not given.");
 
-    amxd_trans_select_object(&transaction, object);
-    amxd_trans_del_inst(&transaction, 0, alias);
+    amxc_var_set_type(buffer, AMXC_VAR_ID_LIST);
 
-    if(amxd_trans_apply(&transaction, dm) == amxd_status_ok) {
-        retval = 0;
+    lan6_addr = netmodel_getAddrs(info->intf_path, "ipv6", netmodel_traverse_down);
+
+    amxc_var_for_each(addr, lan6_addr) {
+        amxc_var_add(cstring_t, buffer, GET_CHAR(addr, "Address"));
+    }
+exit:
+    return;
+}
+
+/**
+ * @brief
+ * Fill the buffer with a list of NTP server IP.
+ *
+ * /!\ NTP server not yet imported on odhcpd /!\
+ * actual version : 6594c6b182a9065570316cf3a7a6a72a7afda150
+ * version needed : 860ca900e41c5d0f98cc85e67b39977f6f2cb355
+ *
+ * /!\ for now, only the lan IPv6 addresses are given /!\
+ *
+ * @param buffer Buffer to fill with NTP IP.
+ */
+static void get_ntp_servers(amxc_var_t* buffer, server_info_t* info) {
+    amxc_var_t* lan6_addr = NULL;
+
+    when_null_trace(buffer, exit, ERROR, "Buffer not initialised.");
+    when_null_trace(info, exit, ERROR, "Private server info not given.");
+
+    amxc_var_set_type(buffer, AMXC_VAR_ID_LIST);
+
+    lan6_addr = netmodel_getAddrs(info->intf_path, "ipv6", netmodel_traverse_down);
+
+    amxc_var_for_each(addr, lan6_addr) {
+        amxc_var_add(cstring_t, buffer, GET_CHAR(addr, "Address"));
+    }
+exit:
+    return;
+}
+
+/**
+ * @brief
+ * Fill the data variable with the dhcpv6 pool server's data to be usable by the controller.
+ *
+ * @param data Data to be filled for the controller.
+ * @param info Pool private data.
+ * @return amxd_status_t 0 if all the data where successfully added.
+ */
+static amxd_status_t fill_data_for_controller(amxc_var_t* data, server_info_t* info) {
+    amxd_status_t status = amxd_status_unknown_error;
+    amxc_var_t* params = NULL;
+    amxc_var_t dns_list;
+    amxc_var_t ntp_list;
+
+    amxc_var_init(&dns_list);
+    amxc_var_init(&ntp_list);
+
+    when_null_trace(data, exit, ERROR, "No data to be filled for the controller.");
+    when_null_trace(info, exit, ERROR, "No private information data given for the pool.")
+
+    amxc_var_set_type(data, AMXC_VAR_ID_HTABLE);
+    params = amxc_var_add_key(amxc_htable_t, data, PARAMS, NULL);
+    when_null_trace(params, exit, ERROR, "Unable to add parameters key to data.");
+    amxd_object_get_params(info->obj, params, amxd_dm_access_protected);
+    status = set_alias(params);
+    when_failed_trace(status, exit, ERROR, "Unable to set alias.");
+    amxc_var_add_key(cstring_t, params, "Interface", info->intf_path);
+    get_dns_servers(&dns_list, info);
+    amxc_var_add_key(amxc_llist_t, params, "DNS", amxc_var_constcast(amxc_llist_t, &dns_list));
+    get_ntp_servers(&ntp_list, info);
+    amxc_var_add_key(amxc_llist_t, params, "NTP", amxc_var_constcast(amxc_llist_t, &ntp_list));
+
+exit:
+    amxc_var_clean(&dns_list);
+    amxc_var_clean(&ntp_list);
+    return status;
+}
+
+/**
+ * @brief
+ * Set the pool status in the data model and controller config.
+ *
+ * @param pool The pool amxd object with the status to be update.
+ * @return amxd_status_ok if every status have been updated.
+ */
+amxd_status_t sync_pool_status(amxd_object_t* pool) {
+    amxd_status_t status = amxd_status_unknown_error;
+    server_info_t* info = NULL;
+    char* controller = NULL;
+    bool enable = false;
+    amxc_var_t ret;
+    amxc_var_t data;
+
+    amxc_var_init(&ret);
+    amxc_var_init(&data);
+
+    when_null_trace(pool, exit, ERROR, "Cannot get pool object.");
+    info = (server_info_t*) pool->priv;
+    when_null_trace(info, exit, ERROR, "Cannot get private server info from pool.");
+
+    status = fill_data_for_controller(&data, info);
+    when_failed_trace(status, exit, ERROR, "Cannot fill data for controller.");
+
+    controller = amxd_object_get_value(cstring_t, info->obj, "ConfigController", NULL);
+    when_null_trace(controller, exit, ERROR, "Cannot get controller from pool.");
+    enable = ((info->flags.all_flags & INFO_FLAG_START_SERVICE) == INFO_FLAG_START_SERVICE);
+
+    if(enable) {
+        firewall_open_dhcp_port(pool);
+    } else {
+        firewall_close_dhcp_port(pool);
     }
 
-    amxd_trans_clean(&transaction);
-    return retval;
+    status = amxm_execute_function(controller,
+                                   MOD_DHCPV6S_UCI,
+                                   enable ? "enable-pool" : "disable-pool",
+                                   &data,
+                                   &ret);
+    info->flags.bit.serv_ok = status == amxd_status_ok;
+
+    if(info->flags.all_flags == INFO_FLAG_ALL_ENABLE) {
+        amxd_object_set_value(cstring_t, pool, "Status", "Enabled");
+    } else {
+        firewall_close_dhcp_port(pool);
+        amxd_object_set_value(cstring_t, pool, "Status", "Error_Misconfigured");
+    }
+    if(!info->flags.bit.enable) {
+        amxd_object_set_value(cstring_t, pool, "Status", "Disabled");
+    }
+
+exit:
+    free(controller);
+    amxc_var_clean(&data);
+    amxc_var_clean(&ret);
+    return status;
 }

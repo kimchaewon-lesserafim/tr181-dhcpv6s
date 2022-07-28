@@ -9,12 +9,20 @@
             /**
              * Supported Controllers
              *
-             * Internal list of supported controllers to access different
-             * information sources/storages
+             * Internal list of supported controllers to access dhcpv6 server
              *
              * @version 1.0
              */
-            %protected %read-only csv_string SupportedControllers = "mod-dhcpv6s-uci,mod-dhcpv6s-odhcpd";
+            %protected %read-only csv_string SupportedServerControllers = "mod-dhcpv6s-odhcpd";
+
+            /**
+             * Supported Controllers
+             *
+             * Internal list of supported controllers to access dhcpv6 server configuration
+             *
+             * @version 1.0
+             */
+            %protected %read-only csv_string SupportedConfigControllers = "mod-dhcpv6s-uci";
 
             /**
             * Comma-separated list of modules that can be configured in FWController.

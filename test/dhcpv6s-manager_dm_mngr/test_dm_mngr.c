@@ -64,6 +64,7 @@
 #include <setjmp.h>
 #include <stdarg.h>
 #include <cmocka.h>
+#include <string.h>
 
 #include <amxc/amxc.h>
 #include <amxp/amxp.h>
@@ -73,9 +74,11 @@
 #include <amxd/amxd_transaction.h>
 
 #include <amxo/amxo.h>
+#include <amxp/amxp.h>
 
 #include "dhcp6_priv.h"
 #include "dhcp6_dm_mngr.h"
+#include "dhcp6_server_info.h"
 #include "test_dm_mngr.h"
 
 #define DHCPV6S_DUMMY_CONFIG "./dummy_config.odl"
@@ -152,17 +155,32 @@ int __wrap_amxb_call(UNUSED amxb_bus_ctx_t* const bus_ctx,
     return 0;
 }
 
+static void dm_calculate_time(amxc_ts_t* time, int32_t seconds) {
+    if(seconds > 0) {
+        amxc_ts_now(time);
+        time->sec += seconds;
+    } else {
+        const char* str_exp = "9999-12-31T23:59:59Z";
+        amxc_ts_parse(time, str_exp, strlen(str_exp));
+    }
+}
+
 static void dummy_build_leases(amxc_var_t* leases, const char* address, const char* prefix_length) {
     amxc_var_t ipv6lease;
+    amxc_ts_t time;
     amxc_var_init(&ipv6lease);
     amxc_var_set_type(&ipv6lease, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(cstring_t, &ipv6lease, "address", address);
     if(prefix_length != NULL) {
         amxc_var_add_key(cstring_t, &ipv6lease, "prefix-length", prefix_length);
     }
+    dm_calculate_time(&time, -1);
+    amxc_var_add_key(amxc_ts_t, &ipv6lease, "valid-lifetime", &time);
+    amxc_var_add_key(amxc_ts_t, &ipv6lease, "preferred-lifetime", &time);
     amxc_var_add(amxc_htable_t, leases, amxc_var_constcast(amxc_htable_t, &ipv6lease));
     amxc_var_clean(&ipv6lease);
 }
+
 
 static void handle_events(void) {
     while(amxp_signal_read() == 0) {
@@ -205,20 +223,30 @@ void test_amxm_open(UNUSED void** state) {
 void test_populate_leases_from_controller(UNUSED void** state) {
     amxc_var_t parameters;
     amxc_var_t ret;
+    server_info_t* info;
     amxc_var_init(&parameters);
     amxc_var_init(&ret);
     amxc_var_set_type(&parameters, AMXC_VAR_ID_HTABLE);
 
-    amxc_var_t* interfaces = amxc_var_add_key(amxc_htable_t, &parameters, "dummypool", NULL);
-    amxc_var_t* leases = amxc_var_add_key(amxc_llist_t, interfaces, "0abcdef123123123123123123123", NULL);
-    dummy_build_leases(leases, "f8c5::a838:baff:feb9:def8", NULL);
-    dummy_build_leases(leases, "f8c5::a838:baff::4", "62");
+    amxd_object_t* obj = amxd_dm_findf(&dm, "DHCPv6.Server.Pool.dummypool.");
+    assert_non_null(obj);
+    info = (server_info_t*) calloc(1, sizeof(server_info_t));
+    obj->priv = info;
+    info->obj = obj;
+    info->intf_name = "dummypool";
 
-    assert_int_equal(dm_mngr_update_leases(NULL, &parameters, &ret), 0);
+    amxc_var_t* interfaces = amxc_var_add_key(amxc_htable_t, &parameters, "dummypool", NULL);
+    amxc_var_t* leases = amxc_var_add_key(amxc_htable_t, interfaces, "0abcdef123123123123123123123", NULL);
+    amxc_var_t* leases_addr = amxc_var_add_key(amxc_llist_t, leases, "ipv6-addr", NULL);
+    amxc_var_t* leases_prefix = amxc_var_add_key(amxc_llist_t, leases, "ipv6-prefix", NULL);
+    dummy_build_leases(leases_addr, "f8c5::a838:baff:feb9:def8", NULL);
+    dummy_build_leases(leases_prefix, "f8c5::a838:baff::4", "62");
+
+    assert_int_equal(dm_mngr_set_leases(NULL, &parameters, &ret), 0);
 
     handle_events();
 
-    amxd_object_t* obj = amxd_dm_findf(&dm, "DHCPv6.Server.Pool.dummypool.Client.1.");
+    obj = amxd_dm_findf(&dm, "DHCPv6.Server.Pool.dummypool.Client.1.");
     assert_non_null(obj);
     obj = amxd_dm_findf(&dm, "DHCPv6.Server.Pool.dummypool.Client.1.IPv6Address.1.");
     assert_non_null(obj);
@@ -226,6 +254,7 @@ void test_populate_leases_from_controller(UNUSED void** state) {
     assert_non_null(obj);
 
     amxc_var_clean(&parameters);
+    free(info);
 }
 
 void test_cleanup(UNUSED void** state) {

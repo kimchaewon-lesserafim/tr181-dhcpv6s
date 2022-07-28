@@ -219,7 +219,7 @@ exit:
 
 /**
  * @brief
- * Start and register function for the uci module.
+ * Start and register functions for the uci module.
  *
  * @return AMXM_CONSTRUCTOR always return 0.
  */
