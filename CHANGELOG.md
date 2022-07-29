@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.9.6 - 2022-07-29(07:38:05 +0000)
+
+### Fixes
+
+- dhcpv servers fails to create cpe-dhcpvXs-* firewall services on firstboot
+
 ## Release v0.9.5 - 2022-07-28(13:50:43 +0000)
 
 ### Fixes

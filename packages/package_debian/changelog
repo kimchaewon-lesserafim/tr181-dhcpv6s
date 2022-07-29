@@ -1,3 +1,9 @@
+dhcpv6s-manager (0.9.6) unstable; urgency=medium
+
+  * dhcpv servers fails to create cpe-dhcpvXs-* firewall services on firstboot
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 29 Jul 2022 07:38:05 +0000
+
 dhcpv6s-manager (0.9.5) unstable; urgency=medium
 
   * [tr181-dhcpv6s] Rework odhcpd_poll_leases
