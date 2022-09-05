@@ -90,6 +90,8 @@ typedef struct _server_info {
     amxd_object_t* obj;
     char* intf_path;
     char* intf_name;
+    char* fw_alias;
+    const char* pool_name;
     union {
         uint8_t all_flags;
         struct info_flags bit;

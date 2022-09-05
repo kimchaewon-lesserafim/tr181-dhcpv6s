@@ -65,7 +65,7 @@
     name_c = "tr181-dhcpv6client";
     name_s = "dhcpv6s-manager";
 
-    import-dbg = true;
+    import-dbg = false;
     import-dirs = [
        ".",
         "${prefix}${plugin-dir}/modules",

@@ -244,6 +244,7 @@ void server_info_clear(server_info_t* info) {
     }
     free(info->intf_path);
     free(info->intf_name);
+    free(info->fw_alias);
     free(info);
 exit:
     return;
@@ -304,12 +305,12 @@ static void server_info_open_queries(amxd_object_t* obj) {
     }
     info->q_state = netmodel_openQuery_isUp((const char*) info->intf_path,
                                             "dhcp6s-manager",
-                                            NULL,
+                                            "ipv6-up",
                                             netmodel_traverse_down,
                                             interface_changed_state_cb,
                                             (void*) info);
     if(info->q_state == NULL) {
-        SAH_TRACEZ_ERROR(ME, "Failed to add name query to netmodel");
+        SAH_TRACEZ_ERROR(ME, "Pool[%s] failed to open isUP query", info->pool_name);
     }
 
     if(info->q_prefix != NULL) {
@@ -323,7 +324,7 @@ static void server_info_open_queries(amxd_object_t* obj) {
                                                         interface_prefix_list_cb,
                                                         (void*) info);
     if(info->q_prefix == NULL) {
-        SAH_TRACEZ_ERROR(ME, "Failed to add name query to netmodel");
+        SAH_TRACEZ_ERROR(ME, "Pool[%s] failed to open ipv6prefix query", info->pool_name);
     }
 
     if(info->q_name != NULL) {
@@ -333,12 +334,12 @@ static void server_info_open_queries(amxd_object_t* obj) {
     info->q_name = netmodel_openQuery_getFirstParameter((const char*) info->intf_path,
                                                         "dhcp6s-manager",
                                                         "NetDevName",
-                                                        NULL,
+                                                        "netdev-bound",
                                                         netmodel_traverse_down,
                                                         interface_name_cb,
                                                         (void*) info);
     if(info->q_name == NULL) {
-        SAH_TRACEZ_ERROR(ME, "Failed to add name query to netmodel");
+        SAH_TRACEZ_ERROR(ME, "Pool[%s] failed to open name query", info->pool_name);
     }
 exit:
     return;
@@ -396,12 +397,19 @@ exit:
  */
 void server_info_create(amxd_object_t* obj) {
     server_info_t* info = NULL;
+    amxc_string_t buf;
 
     info = (server_info_t*) calloc(1, sizeof(server_info_t));
     when_null_trace(info, exit, ERROR, "Cannot allocate memory for private data info.");
     obj->priv = info;
     info->obj = obj;
     info->flags.all_flags = 0;
+    info->pool_name = amxd_object_get_name(obj, AMXD_OBJECT_NAMED);
+
+    amxc_string_init(&buf, 0);
+    amxc_string_setf(&buf, "cpe-dhcpv6s-%s", info->pool_name);
+    info->fw_alias = amxc_string_take_buffer(&buf);
+    amxc_string_clean(&buf);
 exit:
     return;
 }

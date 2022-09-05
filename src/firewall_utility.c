@@ -88,7 +88,6 @@ void firewall_open_dhcp_port(amxd_object_t* pool) {
     amxc_var_t args;
     amxc_var_t ret;
     amxc_string_t interface_path;
-    amxc_string_t alias_str;
     amxd_status_t status = amxd_status_unknown_error;
     server_info_t* info = NULL;
     char* controller = NULL;
@@ -96,22 +95,20 @@ void firewall_open_dhcp_port(amxd_object_t* pool) {
     amxc_var_init(&args);
     amxc_var_init(&ret);
     amxc_string_init(&interface_path, 0);
-    amxc_string_init(&alias_str, 0);
 
     when_null_trace(pool, exit, ERROR, "No pool object given for the firewall controller");
     when_null_trace(pool->priv, exit, ERROR, "Unable to get pool private data");
 
     info = (server_info_t*) pool->priv;
-    when_null_trace(info->intf_path, exit, ERROR, "Unable to get pool interface");
-    when_null_trace(info->intf_name, exit, ERROR, "Unable to get pool interface name");
+    when_str_empty_trace(info->intf_path, exit, ERROR, "Unable to get pool interface");
+    when_str_empty_trace(info->intf_name, exit, ERROR, "Unable to get pool interface name");
 
     SAH_TRACEZ_INFO(ME, "Opening firewall port '%d' for interface '%s'...", DHCP6_SERVER_PORT, info->intf_name);
 
     amxc_string_setf(&interface_path, "Device.%s", info->intf_path);
-    amxc_string_appendf(&alias_str, FW_ALIAS_PREFIX "%s", info->intf_name);
 
     amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &args, "id", amxc_string_get(&alias_str, 0));
+    amxc_var_add_key(cstring_t, &args, "id", info->fw_alias);
     amxc_var_add_key(uint32_t, &args, "destination_port", DHCP6_SERVER_PORT);
     amxc_var_add_key(bool, &args, "enable", true);
     amxc_var_add_key(cstring_t, &args, "interface", amxc_string_get(&interface_path, 0));
@@ -125,12 +122,11 @@ void firewall_open_dhcp_port(amxd_object_t* pool) {
                                    "set_service",
                                    &args,
                                    &ret);
-    when_failed_trace(status, exit, ERROR, "Unable to add firewall rule returned %d.", status);
+    when_failed_trace(status, exit, ERROR, "Pool[%s] unable to add firewall rule[%s]", info->pool_name, info->fw_alias);
 exit:
     amxc_var_clean(&args);
     amxc_var_clean(&ret);
     amxc_string_clean(&interface_path);
-    amxc_string_clean(&alias_str);
     free(controller);
     return;
 }
@@ -145,27 +141,23 @@ exit:
 void firewall_close_dhcp_port(amxd_object_t* pool) {
     amxc_var_t args;
     amxc_var_t ret;
-    amxc_string_t alias_str;
     amxd_status_t status = amxd_status_unknown_error;
     server_info_t* info = NULL;
     char* controller = NULL;
 
     amxc_var_init(&args);
     amxc_var_init(&ret);
-    amxc_string_init(&alias_str, 0);
 
     when_null_trace(pool, exit, ERROR, "No pool object given for the firewall controller");
     when_null_trace(pool->priv, exit, ERROR, "Unable to get pool private data.");
 
     info = (server_info_t*) pool->priv;
-    when_null_trace(info->intf_name, exit, ERROR, "Unable to get pool interface name");
+    when_str_empty_trace(info->intf_name, exit, ERROR, "Unable to get pool[%s] interface name", info->pool_name);
 
     SAH_TRACEZ_INFO(ME, "Closing firewall service alias %s", info->intf_name);
 
-    amxc_string_appendf(&alias_str, FW_ALIAS_PREFIX "%s", info->intf_name);
-
     amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &args, "id", amxc_string_get(&alias_str, 0));
+    amxc_var_add_key(cstring_t, &args, "id", info->fw_alias);
 
     controller = amxd_object_get_value(cstring_t, pool, "FWController", NULL);
     when_null_trace(controller, exit, ERROR, "Cannot get controller from pool.");
@@ -174,12 +166,11 @@ void firewall_close_dhcp_port(amxd_object_t* pool) {
                                    "delete_service",
                                    &args,
                                    &ret);
-    when_failed_trace(status, exit, WARNING, "Unable to delete firewall rule.");
+    when_failed_trace(status, exit, WARNING, "Pool[%s] unable to delete firewall rule[%s]", info->pool_name, info->fw_alias);
 
 exit:
     amxc_var_clean(&args);
     amxc_var_clean(&ret);
-    amxc_string_clean(&alias_str);
     free(controller);
     return;
 }

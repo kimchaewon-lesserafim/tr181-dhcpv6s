@@ -85,7 +85,6 @@ extern "C"
 
 // Core module name
 #define FIREWALL_MODULE "fw"
-#define FW_ALIAS_PREFIX     "cpe-dhcpv6s-"
 #define DHCP6_SERVER_PORT    547
 
 // entry-point(s)
