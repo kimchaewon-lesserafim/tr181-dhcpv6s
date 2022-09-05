@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.9.7 - 2022-09-05(09:06:26 +0000)
+
+### Fixes
+
+- Unable to add firewall rule returned -1
+
 ## Release v0.9.6 - 2022-07-29(07:38:05 +0000)
 
 ### Fixes

@@ -1,3 +1,9 @@
+dhcpv6s-manager (0.9.7) unstable; urgency=medium
+
+  * Unable to add firewall rule returned -1
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 05 Sep 2022 09:06:26 +0000
+
 dhcpv6s-manager (0.9.6) unstable; urgency=medium
 
   * dhcpv servers fails to create cpe-dhcpvXs-* firewall services on firstboot
