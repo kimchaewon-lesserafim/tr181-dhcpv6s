@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.9.8 - 2022-09-08(06:44:05 +0000)
+
+### Fixes
+
+- Switch clients handling from "delete all - add all" to add, update and remove
+
 ## Release v0.9.7 - 2022-09-05(09:06:26 +0000)
 
 ### Fixes

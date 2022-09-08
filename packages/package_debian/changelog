@@ -1,3 +1,9 @@
+dhcpv6s-manager (0.9.8) unstable; urgency=medium
+
+  * Switch clients handling from "delete all - add all" to add, update and remove
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 08 Sep 2022 06:44:05 +0000
+
 dhcpv6s-manager (0.9.7) unstable; urgency=medium
 
   * Unable to add firewall rule returned -1
