@@ -119,8 +119,6 @@
 }
 
 requires "IP.Interface.";
-requires "NetModel.Intf.";
-requires "Firewall.";
 
 // If installed add DHCPv6 client
 #include "dhcpv6c.odl";
