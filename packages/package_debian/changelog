@@ -1,3 +1,9 @@
+dhcpv6s-manager (0.9.9) unstable; urgency=medium
+
+  * tests hint regression with dhcpv6 client and/or server data model not present/responding
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 08 Sep 2022 08:37:52 +0000
+
 dhcpv6s-manager (0.9.8) unstable; urgency=medium
 
   * Switch clients handling from "delete all - add all" to add, update and remove
