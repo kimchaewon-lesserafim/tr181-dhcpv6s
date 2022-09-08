@@ -80,7 +80,7 @@ static void dm_add_lease(amxc_var_t* lease,
                          amxd_object_t* client) {
     amxc_string_t prefix_str;
     amxd_trans_t trans;
-    const char* ipv6;
+    const char* ipv6 = NULL;
     bool prefix = false;
     uint32_t prefix_len;
     amxc_ts_t* validt = NULL;
@@ -145,7 +145,7 @@ static void dm_add_client(amxc_var_t* client, amxd_object_t* pool) {
     amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
 
     when_null_trace(client, exit, ERROR, "Cannot add null client to pool.");
-    when_null_trace(pool, exit, ERROR, "cannot add client to null pool.");
+    when_null_trace(pool, exit, ERROR, "Cannot add client to null pool.");
 
     duid = amxc_var_key(client);
     when_null_trace(duid, exit, ERROR, "No DUID given to the client by dhcpv6 server.");
@@ -154,8 +154,9 @@ static void dm_add_client(amxc_var_t* client, amxd_object_t* pool) {
     amxd_trans_select_pathf(&trans, ".Client.");
     amxd_trans_add_inst(&trans, 0, NULL);
     amxd_trans_set_value(cstring_t, &trans, "DUID", duid);
+
     retval = amxd_trans_apply(&trans, dhcp6_get_dm());
-    when_failed_trace(retval, exit, ERROR, "Unable to add client instance with duid %s.", duid);
+    when_failed_trace(retval, exit, ERROR, "Unable to add client instance with duid %s and this return value %d.", duid, retval);
 
     amxd_object_resolve_pathf(pool, &cli_inst, ".Client.[DUID=='%s'].", duid);
     when_false_trace(amxc_llist_size(&cli_inst) == 1, exit, ERROR, "Unable to get back client.");
@@ -168,7 +169,7 @@ static void dm_add_client(amxc_var_t* client, amxd_object_t* pool) {
             dm_add_lease(lease, client_obj);
         }
     } else {
-        SAH_TRACEZ_INFO(ME, "No ipv6 address given.");
+        SAH_TRACE_INFO("No ipv6 address given.");
     }
 
     leases = GET_ARG(client, "ipv6-prefix");
@@ -177,7 +178,7 @@ static void dm_add_client(amxc_var_t* client, amxd_object_t* pool) {
             dm_add_lease(lease, client_obj);
         }
     } else {
-        SAH_TRACEZ_INFO(ME, "No ipv6 prefix given.");
+        SAH_TRACE_INFO("No ipv6 prefix given.");
     }
 
 exit:
@@ -188,19 +189,404 @@ exit:
 
 /**
  * @brief
- * Remove a client from the dhcpv6 pool data model.
+ * Checks the prefix content of the htable while deleting it from the htable
  *
- * @param templ Template object.
- * @param client Client to delete.
- * @param priv Client's pool private data.
+ * @param pref Prefix variant
+ * @param list The htable variant
+ * @return true
+ * @return false
+ */
+static bool check_prefix_entry_exist(amxc_var_t* pref, amxc_var_t* list) {
+    amxc_var_t* pref_found = NULL;
+    when_null_trace(pref, exit, ERROR, "No prefix entry given.");
+    when_null_trace(list, exit, ERROR, "No list given");
+
+    pref_found = amxc_var_get_key(list, GET_CHAR(pref, "address"), AMXC_VAR_FLAG_DEFAULT);
+    when_null_trace(pref_found, exit, WARNING, "Prefix entry not found in list.");
+
+    amxc_var_delete(&pref_found);
+    return true;
+
+exit:
+    return false;
+}
+
+/**
+ * @brief
+ * Check that the ip entry is already in the htable of previous ip
+ *
+ * @param ip The Ip variant
+ * @param list The htable variant
+ * @return true
+ * @return false
+ */
+static bool check_ip_entry_exist(amxc_var_t* ip, amxc_var_t* list) {
+    amxc_var_t* ip_found = NULL;
+    when_null_trace(ip, exit, ERROR, "No ip entry given.");
+    when_null_trace(list, exit, ERROR, "No list given");
+
+    ip_found = amxc_var_get_key(list, GET_CHAR(ip, "address"), AMXC_VAR_FLAG_DEFAULT);
+    when_null_trace(ip_found, exit, WARNING, "IP entry not found in list.");
+
+    amxc_var_delete(&ip_found);
+    return true;
+exit:
+    return false;
+}
+
+/**
+ * @brief
+ * Updates the found ip address of the client into the datamodel
+ *
+ * @param ip The ip entry to add
+ * @param client_object The client object to update with the ip entry.
+ */
+static void dm_update_client_ip_entry(amxc_var_t* ip, amxd_object_t* client_object) {
+
+    amxd_object_t* ip_object = NULL;
+    amxd_trans_t trans;
+    amxc_ts_t* validt = NULL;
+    amxc_ts_t* preferredt = NULL;
+
+    amxd_trans_init(&trans);
+    amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
+
+    when_null_trace(ip, exit, ERROR, "No ip entry given.");
+
+    ip_object = amxd_object_findf(client_object,
+                                  ".IPv6Address.[IPAddress=='%s'].",
+                                  GET_CHAR(ip, "address"));
+
+    SAH_TRACE_INFO("The IP to update is: %s", GET_CHAR(ip, "address"));
+
+    when_null_trace(ip_object, exit, ERROR, "No ip entry could be found to update, error in the object fetching string.");
+
+    amxd_trans_select_object(&trans, ip_object);
+
+    validt = amxc_var_dyncast(amxc_ts_t, GET_ARG(ip, "valid-lifetime"));
+    preferredt = amxc_var_dyncast(amxc_ts_t, GET_ARG(ip, "preferred-lifetime"));
+    amxd_trans_set_value(amxc_ts_t, &trans, "PreferredLifetime", preferredt);
+    amxd_trans_set_value(amxc_ts_t, &trans, "ValidLifetime", validt);
+
+    when_failed_trace(amxd_trans_apply(&trans, dhcp6_get_dm()), exit, ERROR, "Cannot update ip entry.");
+exit:
+    free(validt);
+    free(preferredt);
+    amxd_trans_clean(&trans);
+    return;
+}
+
+/**
+ * @brief
+ * Updates the prefix entry into the client datamodel
+ *
+ * @param pref The prefix to update the datamodel with
+ * @param client_object The client instance that need the prefix to be updated
+ */
+static void dm_update_client_prefix_entry(amxc_var_t* pref, amxd_object_t* client_object) {
+    amxd_object_t* pref_object = NULL;
+    amxd_trans_t trans;
+    amxc_ts_t* validt = NULL;
+    amxc_ts_t* preferredt = NULL;
+
+    amxd_trans_init(&trans);
+    amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
+
+    when_null_trace(pref, exit, ERROR, "No prefix entry given.");
+
+    pref_object = amxd_object_findf(client_object,
+                                    ".IPv6Prefix.[Prefix=='%s'].",
+                                    GET_CHAR(pref, "address"));
+
+    when_null_trace(pref_object, exit, ERROR, "No prefix entry could be found to update, error in the object fetching string.");
+
+    amxd_trans_select_object(&trans, pref_object);
+
+    validt = amxc_var_dyncast(amxc_ts_t, GET_ARG(pref, "valid-lifetime"));
+    preferredt = amxc_var_dyncast(amxc_ts_t, GET_ARG(pref, "preferred-lifetime"));
+    amxd_trans_set_value(amxc_ts_t, &trans, "PreferredLifetime", preferredt);
+    amxd_trans_set_value(amxc_ts_t, &trans, "ValidLifetime", validt);
+
+    when_failed_trace(amxd_trans_apply(&trans, dhcp6_get_dm()), exit, ERROR, "Cannot update prefix entry.");
+
+exit:
+    free(validt);
+    free(preferredt);
+    amxd_trans_clean(&trans);
+    return;
+}
+
+/**
+ * @brief
+ * Add the ip entry to the client datamodel
+ *
+ * @param ip The ip entry to add
+ * @param client_object The targeted client into the datamodel
+ */
+static void dm_add_client_ip_entry(amxc_var_t* ip, amxd_object_t* client_object) {
+
+    amxd_trans_t trans;
+    amxc_ts_t* validt = NULL;
+    amxc_ts_t* preferredt = NULL;
+
+    amxd_trans_init(&trans);
+    amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
+
+    when_null_trace(ip, exit, ERROR, "No ip entry given.");
+    when_null_trace(client_object, exit, ERROR, "No client object given.");
+
+    amxd_trans_select_object(&trans, client_object);
+    amxd_trans_select_pathf(&trans, ".IPv6Address.");
+    amxd_trans_add_inst(&trans, 0, NULL);
+
+    amxd_trans_set_value(cstring_t, &trans, "IPAddress", GET_CHAR(ip, "address"));
+    validt = amxc_var_dyncast(amxc_ts_t, GET_ARG(ip, "valid-lifetime"));
+    preferredt = amxc_var_dyncast(amxc_ts_t, GET_ARG(ip, "preferred-lifetime"));
+    amxd_trans_set_value(amxc_ts_t, &trans, "PreferredLifetime", preferredt);
+    amxd_trans_set_value(amxc_ts_t, &trans, "ValidLifetime", validt);
+
+    when_failed_trace(amxd_trans_apply(&trans, dhcp6_get_dm()), exit, ERROR, "Cannot add ip entry.");
+
+exit:
+    free(validt);
+    free(preferredt);
+    amxd_trans_clean(&trans);
+    return;
+}
+
+static void dm_add_client_prefix_entry(amxc_var_t* pref, amxd_object_t* client_object) {
+    amxd_trans_t trans;
+    amxc_ts_t* validt = NULL;
+    amxc_ts_t* preferredt = NULL;
+
+    amxd_trans_init(&trans);
+    amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
+
+    when_null_trace(pref, exit, ERROR, "No prefix entry given.");
+    when_null_trace(client_object, exit, ERROR, "No client object given.");
+
+    amxd_trans_select_object(&trans, client_object);
+    amxd_trans_select_pathf(&trans, ".IPv6Prefix.");
+    amxd_trans_add_inst(&trans, 0, NULL);
+
+    amxd_trans_set_value(cstring_t, &trans, "Prefix", GET_CHAR(pref, "address"));
+    validt = amxc_var_dyncast(amxc_ts_t, GET_ARG(pref, "valid-lifetime"));
+    preferredt = amxc_var_dyncast(amxc_ts_t, GET_ARG(pref, "preferred-lifetime"));
+    amxd_trans_set_value(amxc_ts_t, &trans, "PreferredLifetime", preferredt);
+    amxd_trans_set_value(amxc_ts_t, &trans, "ValidLifetime", validt);
+
+    when_failed_trace(amxd_trans_apply(&trans, dhcp6_get_dm()), exit, ERROR, "Cannot add prefix entry.");
+
+exit:
+    free(validt);
+    free(preferredt);
+    amxd_trans_clean(&trans);
+    return;
+}
+
+/**
+ * @brief
+ * Removes an prefix entry of the client from the data model
+ *
+ * @param pref The prefix entry
+ * @param client_object The client from the datamodel
+ */
+static void dm_remove_client_prefix_entry(amxc_var_t* pref,
+                                          amxd_object_t* client_object) {
+    amxd_object_t* prefix_object = NULL;
+    const char* prefix_string = GET_CHAR(pref, NULL);
+    when_str_empty_trace(prefix_string, exit, WARNING, "No prefix entry given.");
+    prefix_object = amxd_object_findf(client_object,
+                                      ".IPv6Prefix.[Prefix=='%s'].",
+                                      prefix_string);
+
+    amxd_object_emit_del_inst(prefix_object);
+    amxd_object_delete(&prefix_object);
+exit:
+    return;
+}
+
+/**
+ * @brief
+ * Removes an ip entry of the client from the data model
+ *
+ * @param ip The ip entry
+ * @param client_object The client from the datamodel
+ */
+static void dm_remove_client_ip_entry(amxc_var_t* ip,
+                                      amxd_object_t* client_object) {
+    amxd_object_t* ip_object = NULL;
+    const char* ip_string = GET_CHAR(ip, NULL);
+    when_str_empty_trace(ip_string, exit, WARNING, "No ip entry given.");
+    ip_object = amxd_object_findf(client_object,
+                                  ".IPv6Address.[IPAddress=='%s'].",
+                                  ip_string);
+
+    amxd_object_emit_del_inst(ip_object);
+    amxd_object_delete(&ip_object);
+exit:
+    return;
+}
+
+/**
+ * @brief
+ * Updates the client to the DHCPv6s datamodel
+ *
+ * @param client the client to add.
+ * @param pool The pool that will need its client to be updated
+ */
+static void dm_update_client(amxc_var_t* client,
+                             amxd_object_t* pool,
+                             amxc_var_t* last_client) {
+    amxd_object_t* client_object = NULL;
+    amxc_var_t* last_ip_list = NULL;
+    amxc_var_t* last_prefix_list = NULL;
+    const char* duid = NULL;
+
+    when_null_trace(client, exit, ERROR, "No service given.");
+    when_null_trace(pool, exit, ERROR, "No pool object given.");
+
+    duid = amxc_var_key(client);
+
+    client_object = amxd_object_findf(pool, ".Client.[DUID=='%s'].", duid);
+    when_null_trace(client_object, exit, ERROR, "No client could be found in the pool.");
+
+    last_ip_list = GET_ARG(last_client, "ipv6-addr");
+
+    last_prefix_list = GET_ARG(last_client, "ipv6-prefix");
+
+    amxc_var_for_each(ip, GET_ARG(client, "ipv6-addr")) {
+        if(check_ip_entry_exist(ip, last_ip_list)) {
+            dm_update_client_ip_entry(ip, client_object);
+        } else {
+            dm_add_client_ip_entry(ip, client_object);
+        }
+    }
+
+    amxc_var_for_each(pref, GET_ARG(client, "ipv6-prefix")) {
+        if(check_prefix_entry_exist(pref, last_prefix_list)) {
+            dm_update_client_prefix_entry(pref, client_object);
+        } else {
+            dm_add_client_prefix_entry(pref, client_object);
+        }
+    }
+
+    amxc_var_for_each(ip, last_ip_list) {
+        dm_remove_client_ip_entry(ip, client_object);
+    }
+
+    amxc_var_for_each(pref, last_prefix_list) {
+        dm_remove_client_prefix_entry(pref, client_object);
+    }
+
+exit:
+    return;
+}
+
+/**
+ * @brief
+ * Check if the client is in the list of client and return it if present.
+ *
+ * @param client The client to be found.
+ * @param htable The htable of client to check.
+ * @return The client removed from the list.
+ */
+static amxc_var_t* check_client_exist(amxc_var_t* client, amxc_var_t* htable) {
+    amxc_var_t* client_found = NULL;
+    const char* duid = NULL;
+
+    when_null_trace(client, exit, ERROR, "No client given.");
+    when_null_trace(htable, exit, ERROR, "No htable given.");
+    duid = amxc_var_key(client);
+
+    client_found = amxc_var_get_key(htable, duid, AMXC_VAR_FLAG_DEFAULT);
+
+    when_null_trace(client_found, exit, WARNING, "Client not found in list.");
+    amxc_var_take_it(client_found);
+
+exit:
+    return client_found;
+}
+
+/**
+ * @brief
+ * Add a client to the client htbale
+ *
+ * @param htbale The htable to add the services to
+ * @param client The client to add
+ */
+static void add_client_htable(amxc_var_t* htable, amxc_var_t* client) {
+    amxc_var_t* client_param = NULL;
+    amxc_var_t* ip_entries = NULL;
+    amxc_var_t* prefix_entries = NULL;
+    const char* duid = NULL;
+
+    when_null_trace(htable, exit, ERROR, "No htable given.");
+    when_null_trace(client, exit, ERROR, "No client given.");
+
+    duid = amxc_var_key(client);
+
+    client_param = amxc_var_add_key(amxc_htable_t, htable, duid, NULL);
+    when_null_trace(client_param, exit, WARNING, "Could not create a client param key field.");
+    ip_entries = amxc_var_add_key(amxc_htable_t, client_param, "ipv6-addr", NULL);
+    prefix_entries = amxc_var_add_key(amxc_htable_t, client_param, "ipv6-prefix", NULL);
+
+
+    amxc_var_for_each(ip, GET_ARG(client, "ipv6-addr")) {
+        amxc_var_add_key(cstring_t, ip_entries, GET_CHAR(ip, "address"), GET_CHAR(ip, "address"));
+    }
+
+    amxc_var_for_each(pref, GET_ARG(client, "ipv6-prefix")) {
+        amxc_var_add_key(cstring_t, prefix_entries, GET_CHAR(pref, "address"), GET_CHAR(pref, "address"));
+    }
+
+exit:
+    return;
+}
+
+/**
+ * @brief
+ * Remove a client from the dhcpv6s data model.
+ *
+ * @param client client to delete.
+ * @param priv dhcpv6s private data.
  * @return int 0 always.
  */
-static int dm_remove_client(UNUSED amxd_object_t* templ,
-                            amxd_object_t* client,
-                            UNUSED void* priv) {
+int dm_remove_client(UNUSED amxd_object_t* templ,
+                     amxd_object_t* client,
+                     UNUSED void* priv) {
     when_null_trace(client, exit, WARNING, "Client to suppress is null.");
     amxd_object_emit_del_inst(client);
     amxd_object_delete(&client);
+exit:
+    return 0;
+}
+
+/**
+ * @brief
+ * Removes from the datamodel a whole client depending on the client reference
+ *
+ * @param client The client reference to delete in the datamodel
+ * @param pool the pool from the datamodel where to delete the client instance
+ * @return int
+ */
+static int dm_remove_client_with_variant(amxc_var_t* client,
+                                         amxd_object_t* pool) {
+    amxd_object_t* client_object = NULL;
+    const char* duid = NULL;
+
+    when_null_trace(client, exit, WARNING, "Client to suppress is null.");
+    when_null_trace(pool, exit, ERROR, "Pool object is not given");
+
+    duid = amxc_var_key(client);
+
+    client_object = amxd_object_findf(pool, ".Client.[DUID=='%s'].", duid);
+
+    when_null_trace(client_object, exit, ERROR, "No client entry could be found to remove, error in the object fetching string.");
+
+    amxd_object_emit_del_inst(client_object);
+    amxd_object_delete(&client_object);
+
 exit:
     return 0;
 }
@@ -218,22 +604,48 @@ int dm_mngr_set_leases(UNUSED const char* function_name,
                        UNUSED amxc_var_t* ret) {
     amxd_status_t status = amxd_status_unknown_error;
     amxd_object_t* pools = amxd_dm_findf(dhcp6_get_dm(), "DHCPv6.Server.Pool.");
+    amxc_var_t client_htable;
 
-    SAH_TRACEZ_INFO(ME, "In set leases.");
-
-    when_null_trace(args, exit, ERROR, "Unable get to data from call.");
+    when_null_trace(args, exit, ERROR, "Unable to get the data from call.");
 
     amxd_object_for_each(instance, it, pools) {
         amxd_object_t* pool = amxc_container_of(it, amxd_object_t, it);
         server_info_t* info = (server_info_t*) pool->priv;
+
+        amxc_var_init(&client_htable);
+        amxc_var_set_type(&client_htable, AMXC_VAR_ID_HTABLE);
+
         if((info != NULL) && (info->intf_name != NULL) && (strncmp(info->intf_name, amxc_var_key(amxc_var_get_first(args)), strlen(info->intf_name)) == 0)) {
-            amxd_object_for_all(info->obj, ".Client.*", dm_remove_client, info);
-            amxc_var_for_each(client, amxc_var_get_first(args)) {
-                dm_add_client(client, info->obj);
+
+            if(info->flags.all_flags != INFO_FLAG_ALL_ENABLE) {
+                status = amxd_status_ok;
+                goto exit;
             }
+
+            amxc_var_for_each(client, amxc_var_get_first(args)) {
+                amxc_var_t* old_client = check_client_exist(client, (info->last_client_htable));
+                if(old_client != NULL) {
+                    dm_update_client(client, info->obj, old_client);
+                    amxc_var_delete(&old_client);
+                } else {
+                    dm_add_client(client, info->obj);
+                }
+                add_client_htable(&client_htable, client);
+            }
+
+            amxc_var_for_each(client, (info->last_client_htable)) {
+                dm_remove_client_with_variant(client, pool);
+            }
+
+            if(info->last_client_htable != NULL) {
+                amxc_var_delete(&(info->last_client_htable));
+            }
+            amxc_var_new(&(info->last_client_htable));
+            amxc_var_move((info->last_client_htable), &client_htable);
         }
     }
     status = amxd_status_ok;
 exit:
+    amxc_var_clean(&client_htable);
     return status;
 }

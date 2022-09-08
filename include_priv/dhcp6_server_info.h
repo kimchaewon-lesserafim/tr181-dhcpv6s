@@ -96,6 +96,7 @@ typedef struct _server_info {
         uint8_t all_flags;
         struct info_flags bit;
     } flags;
+    amxc_var_t* last_client_htable;
 } server_info_t;
 
 void server_info_clear(server_info_t* info);

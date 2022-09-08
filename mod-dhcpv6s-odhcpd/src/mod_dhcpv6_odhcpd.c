@@ -69,7 +69,7 @@
 
 static amxp_timer_t* timer;
 
-#define DEFAULT_TIMER 20000
+#define DEFAULT_TIMER 10000
 
 /**
  * @brief

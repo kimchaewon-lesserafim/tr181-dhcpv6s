@@ -89,9 +89,13 @@ amxd_status_t PRIVATE enable_pool(amxd_object_t* pool);
 amxd_status_t PRIVATE sync_pool_status(amxd_object_t* pool);
 
 // leases related
-int dm_mngr_set_leases(UNUSED const char* function_name,
+int dm_mngr_set_leases(const char* function_name,
                        amxc_var_t* args,
                        amxc_var_t* ret);
+
+int dm_remove_client(amxd_object_t* templ,
+                     amxd_object_t* client,
+                     void* priv);
 
 #ifdef __cplusplus
 }

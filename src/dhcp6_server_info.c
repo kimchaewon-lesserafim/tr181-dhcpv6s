@@ -242,6 +242,10 @@ void server_info_clear(server_info_t* info) {
     if(info->obj != NULL) {
         info->obj->priv = NULL;
     }
+
+    amxc_var_delete(&(info->last_client_htable));
+    info->last_client_htable = NULL;
+
     free(info->intf_path);
     free(info->intf_name);
     free(info->fw_alias);
@@ -277,6 +281,10 @@ void server_info_disable(amxd_object_t* obj) {
         netmodel_closeQuery(info->q_name);
         info->q_name = NULL;
     }
+
+    amxd_object_for_all(info->obj, ".Client.*", dm_remove_client, info);
+    amxc_var_clean((info->last_client_htable));
+
     free(info->intf_path);
     info->intf_path = NULL;
     free(info->intf_name);
@@ -378,10 +386,16 @@ exit:
  * @param obj The amxd pool object.
  */
 void server_info_enable(amxd_object_t* obj) {
+    server_info_t* info;
     SAH_TRACEZ_INFO(ME, "Enabling NetModel query subscription.");
 
     when_null_trace(obj, exit, ERROR, "Cannot get the pool object.");
     when_null_trace(obj->priv, exit, ERROR, "Cannot get private server info data from pool object.");
+
+    info = (server_info_t*) obj->priv;
+
+    amxd_object_for_all(info->obj, ".Client.*", dm_remove_client, info);
+    amxc_var_clean((info->last_client_htable));
 
     server_info_get_intf_params(obj);
     server_info_open_queries(obj);

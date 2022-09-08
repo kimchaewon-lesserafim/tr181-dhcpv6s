@@ -181,6 +181,30 @@ static void dummy_build_leases(amxc_var_t* leases, const char* address, const ch
     amxc_var_clean(&ipv6lease);
 }
 
+static void dummy_update_lease(amxc_var_t* leases, const char* address, int32_t seconds) {
+
+    amxc_var_t* ip_var;
+    amxc_ts_t time;
+
+    if(address != NULL) {
+        amxc_var_for_each(ipv6lease, leases) {
+            ip_var = amxc_var_get_key(ipv6lease, "address", AMXC_VAR_FLAG_DEFAULT);
+            assert_non_null(ip_var);
+            amxc_var_set(cstring_t, ip_var, address);
+        }
+    } else {
+        dm_calculate_time(&time, seconds);
+        amxc_var_for_each(ipv6lease, leases) {
+            ip_var = amxc_var_get_key(ipv6lease, "valid-lifetime", AMXC_VAR_FLAG_DEFAULT);
+            assert_non_null(ip_var);
+            amxc_var_set(amxc_ts_t, ip_var, &time);
+
+            ip_var = amxc_var_get_key(ipv6lease, "preferred-lifetime", AMXC_VAR_FLAG_DEFAULT);
+            assert_non_null(ip_var);
+            amxc_var_set(amxc_ts_t, ip_var, &time);
+        }
+    }
+}
 
 static void handle_events(void) {
     while(amxp_signal_read() == 0) {
@@ -223,17 +247,20 @@ void test_amxm_open(UNUSED void** state) {
 void test_populate_leases_from_controller(UNUSED void** state) {
     amxc_var_t parameters;
     amxc_var_t ret;
-    server_info_t* info;
+    server_info_t* info = NULL;
+    char* lifetime = NULL;
     amxc_var_init(&parameters);
     amxc_var_init(&ret);
     amxc_var_set_type(&parameters, AMXC_VAR_ID_HTABLE);
 
     amxd_object_t* obj = amxd_dm_findf(&dm, "DHCPv6.Server.Pool.dummypool.");
     assert_non_null(obj);
+
     info = (server_info_t*) calloc(1, sizeof(server_info_t));
     obj->priv = info;
     info->obj = obj;
     info->intf_name = "dummypool";
+    info->flags.all_flags = INFO_FLAG_ALL_ENABLE;
 
     amxc_var_t* interfaces = amxc_var_add_key(amxc_htable_t, &parameters, "dummypool", NULL);
     amxc_var_t* leases = amxc_var_add_key(amxc_htable_t, interfaces, "0abcdef123123123123123123123", NULL);
@@ -253,11 +280,63 @@ void test_populate_leases_from_controller(UNUSED void** state) {
     obj = amxd_dm_findf(&dm, "DHCPv6.Server.Pool.dummypool.Client.1.IPv6Prefix.1.");
     assert_non_null(obj);
 
+    dummy_update_lease(leases_addr, "f7c5::a837:baff:feb9:def8", 0);
+
+    assert_int_equal(dm_mngr_set_leases(NULL, &parameters, &ret), 0);
+    handle_events();
+
+    obj = amxd_dm_findf(&dm, "DHCPv6.Server.Pool.dummypool.Client.1.IPv6Address.[IPAddress=='%s'].", "f7c5::a837:baff:feb9:def8");
+    assert_non_null(obj);
+
+    obj = amxd_dm_findf(&dm, "DHCPv6.Server.Pool.dummypool.Client.1.IPv6Address.[IPAddress=='%s'].", "f8c5::a838:baff:feb9:def8");
+    assert_null(obj);
+
+    dummy_update_lease(leases_addr, NULL, 50);
+    assert_int_equal(dm_mngr_set_leases(NULL, &parameters, &ret), 0);
+    handle_events();
+
+    obj = amxd_dm_findf(&dm, "DHCPv6.Server.Pool.dummypool.Client.1.IPv6Address.[IPAddress=='%s'].", "f7c5::a837:baff:feb9:def8");
+    lifetime = amxd_object_get_cstring_t(obj, "PreferredLifetime", NULL);
+
+    if((strcmp(lifetime, "9999-12-31T23:59:59Z") == 0) || (strcmp(lifetime, "0001-01-01T00:00:00Z") == 0)) {
+        assert_non_null(NULL);
+    }
+
+    //dummy add another prefix entry to the client
+    dummy_build_leases(leases_prefix, "f8c5::a838:baff::7", "62");
+    assert_int_equal(dm_mngr_set_leases(NULL, &parameters, &ret), 0);
+    handle_events();
+
+    obj = amxd_dm_findf(&dm, "DHCPv6.Server.Pool.dummypool.Client.1.IPv6Prefix.[Prefix=='%s'].", "f8c5::a838:baff::7");
+    assert_non_null(obj);
+
+    //dummy remove a prefix entry from the client
+    amxc_var_clean(amxc_var_get_first(leases_prefix));
+    assert_int_equal(dm_mngr_set_leases(NULL, &parameters, &ret), 0);
+    handle_events();
+
+    obj = amxd_dm_findf(&dm, "DHCPv6.Server.Pool.dummypool.Client.1.IPv6Prefix.[Prefix=='%s'].", "f8c5::a838:baff::4");
+    assert_null(obj);
+
+    //dummy remove the client from the pool
+    amxc_var_clean(amxc_var_get_first(&parameters));
+    assert_int_equal(dm_mngr_set_leases(NULL, &parameters, &ret), 0);
+    handle_events();
+
+    obj = amxd_dm_findf(&dm, "DHCPv6.Server.Pool.dummypool.Client.1.");
+    assert_null(obj);
+
+    free(lifetime);
     amxc_var_clean(&parameters);
-    free(info);
+    amxc_var_clean(&ret);
+
+    info->intf_name = NULL;
+
+    server_info_clear(info);
 }
 
 void test_cleanup(UNUSED void** state) {
 
     assert_int_equal(_dhcp6_main(1, &dm, &parser), 0);
 }
+
