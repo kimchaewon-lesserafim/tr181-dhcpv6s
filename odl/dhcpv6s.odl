@@ -15,9 +15,6 @@ include "${definition_file}";
 include "mod_pcm_svc.odl";
 #include "mod_sahtrace.odl";
 
-requires "NetModel.";
-requires "Firewall.";
-
 %define {
     entry-point dhcpv6s-manager.dhcp6_main;
 }
