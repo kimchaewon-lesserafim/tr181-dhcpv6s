@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.9.10 - 2022-09-13(06:46:10 +0000)
+
+### Changes
+
+- tests hint regression with dhcpv6 client and/or server data model not present/responding
+
 ## Release v0.9.9 - 2022-09-08(08:37:52 +0000)
 
 ### Changes

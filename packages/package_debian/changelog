@@ -1,3 +1,9 @@
+dhcpv6s-manager (0.9.10) unstable; urgency=medium
+
+  * tests hint regression with dhcpv6 client and/or server data model not present/responding
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 13 Sep 2022 06:46:10 +0000
+
 dhcpv6s-manager (0.9.9) unstable; urgency=medium
 
   * tests hint regression with dhcpv6 client and/or server data model not present/responding
