@@ -174,3 +174,16 @@ bool __wrap_netmodel_hasFlag(const char* intf,
 void __wrap_netmodel_closeQuery(netmodel_query_t* query) {
     free(query);
 }
+
+amxc_var_t* __wrap_netmodel_getAddrs(UNUSED const char* intf,
+                                     UNUSED const char* flag,
+                                     UNUSED const char* traverse) {
+    amxc_var_t* ret = NULL;
+    amxc_var_t* table = NULL;
+    amxc_var_new(&ret);
+    amxc_var_set_type(ret, AMXC_VAR_ID_LIST);
+
+    table = amxc_var_add(amxc_htable_t, ret, NULL);
+    amxc_var_add_key(cstring_t, table, "Address", "fe80::/10");
+    return ret;
+}

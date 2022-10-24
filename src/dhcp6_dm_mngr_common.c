@@ -158,17 +158,18 @@ exit:
  */
 static void get_dns_servers(amxc_var_t* buffer, server_info_t* info) {
     amxc_var_t* lan6_addr = NULL;
-
     when_null_trace(buffer, exit, ERROR, "Buffer not initialised.");
     when_null_trace(info, exit, ERROR, "Private server info not given.");
 
     amxc_var_set_type(buffer, AMXC_VAR_ID_LIST);
 
     lan6_addr = netmodel_getAddrs(info->intf_path, "ipv6", netmodel_traverse_down);
+    when_null_trace(lan6_addr, exit, WARNING, "No IPv6 NTP Server provided (address null).");
 
     amxc_var_for_each(addr, lan6_addr) {
         amxc_var_add(cstring_t, buffer, GET_CHAR(addr, "Address"));
     }
+    amxc_var_delete(&lan6_addr);
 exit:
     return;
 }
@@ -194,10 +195,12 @@ static void get_ntp_servers(amxc_var_t* buffer, server_info_t* info) {
     amxc_var_set_type(buffer, AMXC_VAR_ID_LIST);
 
     lan6_addr = netmodel_getAddrs(info->intf_path, "ipv6", netmodel_traverse_down);
+    when_null_trace(lan6_addr, exit, WARNING, "No IPv6 NTP Server provided (address null).");
 
     amxc_var_for_each(addr, lan6_addr) {
         amxc_var_add(cstring_t, buffer, GET_CHAR(addr, "Address"));
     }
+    amxc_var_delete(&lan6_addr);
 exit:
     return;
 }

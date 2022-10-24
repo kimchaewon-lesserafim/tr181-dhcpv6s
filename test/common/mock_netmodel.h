@@ -94,4 +94,8 @@ bool __wrap_netmodel_hasFlag(const char* intf,
 
 void __wrap_netmodel_closeQuery(netmodel_query_t* query);
 
+amxc_var_t* __wrap_netmodel_getAddrs(const char* intf,
+                                     const char* flag,
+                                     const char* traverse);
+
 #endif // __MOCK_NETMODEL_H__

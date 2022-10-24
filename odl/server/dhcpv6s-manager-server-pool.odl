@@ -348,7 +348,7 @@
                      * @version 1.0
                      * type: unsignedInt
                      */
-                    counted with IPv6AdressNumberOfEntries;
+                    counted with IPv6AddressNumberOfEntries;
 
                     /**
                      * IPv6 Address

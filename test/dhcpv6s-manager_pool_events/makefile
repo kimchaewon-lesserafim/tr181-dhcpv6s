@@ -13,7 +13,8 @@ MOCK_WRAP=amxm_so_open \
           netmodel_openQuery_getIPv6Prefixes \
           netmodel_openQuery_getFirstParameter \
           netmodel_hasFlag \
-          netmodel_closeQuery
+          netmodel_closeQuery \
+          netmodel_getAddrs
 
 LDFLAGS += -g $(addprefix $(WRAP_FUNC),$(MOCK_WRAP))
 
