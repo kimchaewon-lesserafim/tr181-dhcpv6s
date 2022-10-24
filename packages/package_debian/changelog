@@ -1,3 +1,9 @@
+dhcpv6s-manager (0.9.11) unstable; urgency=medium
+
+  * [TR181-DHCPv6] memory leak detected
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 24 Oct 2022 11:47:34 +0000
+
 dhcpv6s-manager (0.9.10) unstable; urgency=medium
 
   * tests hint regression with dhcpv6 client and/or server data model not present/responding

@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.9.11 - 2022-10-24(11:47:34 +0000)
+
+### Fixes
+
+- [TR181-DHCPv6] memory leak detected
+
 ## Release v0.9.10 - 2022-09-13(06:46:10 +0000)
 
 ### Changes
