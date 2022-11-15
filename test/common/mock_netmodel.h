@@ -65,12 +65,12 @@
 #include <amxc/amxc_macros.h>
 #include "netmodel/client.h"
 
-netmodel_query_t* __wrap_netmodel_openQuery_isUp(const char* intf,
-                                                 const char* subscriber,
-                                                 const char* flag,
-                                                 const char* traverse,
-                                                 amxp_slot_fn_t handler,
-                                                 void* userdata);
+netmodel_query_t* __wrap_netmodel_openQuery_getAddrs(const char* intf,
+                                                     const char* subscriber,
+                                                     const char* flag,
+                                                     const char* traverse,
+                                                     amxp_slot_fn_t handler,
+                                                     void* userdata);
 
 netmodel_query_t* __wrap_netmodel_openQuery_getIPv6Prefixes(const char* intf,
                                                             const char* subscriber,
@@ -93,9 +93,5 @@ bool __wrap_netmodel_hasFlag(const char* intf,
                              const char* traverse);
 
 void __wrap_netmodel_closeQuery(netmodel_query_t* query);
-
-amxc_var_t* __wrap_netmodel_getAddrs(const char* intf,
-                                     const char* flag,
-                                     const char* traverse);
 
 #endif // __MOCK_NETMODEL_H__

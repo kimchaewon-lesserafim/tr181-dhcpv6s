@@ -67,14 +67,20 @@
 #include <stdio.h>
 #include <string.h>
 
-netmodel_query_t* __wrap_netmodel_openQuery_isUp(const char* intf,
-                                                 const char* subscriber,
-                                                 UNUSED const char* flag,
-                                                 const char* traverse,
-                                                 amxp_slot_fn_t handler,
-                                                 void* userdata) {
+netmodel_query_t* __wrap_netmodel_openQuery_getAddrs(const char* intf,
+                                                     const char* subscriber,
+                                                     UNUSED const char* flag,
+                                                     const char* traverse,
+                                                     amxp_slot_fn_t handler,
+                                                     void* userdata) {
     amxc_var_t data;
+    amxc_var_t* addr = NULL;
     amxc_var_init(&data);
+    amxc_var_set_type(&data, AMXC_VAR_ID_LIST);
+
+    addr = amxc_var_add(amxc_htable_t, &data, NULL);
+
+    amxc_var_add_key(cstring_t, addr, "NetDevName", "dummypool");
 
     assert_non_null(traverse);
     assert_non_null(handler);
@@ -83,18 +89,6 @@ netmodel_query_t* __wrap_netmodel_openQuery_isUp(const char* intf,
 
     netmodel_query_t* q = malloc(sizeof(netmodel_query_t*));
 
-    // 1. call function with no data
-    handler("NetModel.Intf.ip-wan.Query.1.", &data, userdata);
-    // 2. call function with empty string
-    amxc_var_set(cstring_t, &data, "");
-    handler("NetModel.Intf.ip-wan.Query.1.", &data, userdata);
-    // 3. call with usefull data
-    amxc_var_set(cstring_t, &data, "0");
-    handler("NetModel.Intf.ip-wan.Query.1.", &data, userdata);
-    // 4. call with same data
-    handler("NetModel.Intf.ip-wan.Query.1.", &data, userdata);
-    // 5. call with different data
-    amxc_var_set(cstring_t, &data, "1");
     handler("NetModel.Intf.ip-wan.Query.1.", &data, userdata);
 
     amxc_var_clean(&data);
@@ -138,32 +132,6 @@ netmodel_query_t* __wrap_netmodel_openQuery_getIPv6Prefixes(const char* intf,
     return q;
 }
 
-netmodel_query_t* __wrap_netmodel_openQuery_getFirstParameter(const char* intf,
-                                                              const char* subscriber,
-                                                              const char* param_name,
-                                                              UNUSED const char* flag,
-                                                              const char* traverse,
-                                                              amxp_slot_fn_t handler,
-                                                              void* userdata) {
-    amxc_var_t name;
-    amxc_var_init(&name);
-
-    assert_non_null(traverse);
-    assert_non_null(handler);
-    assert_non_null(param_name);
-    assert_true(strcmp(subscriber, "dhcp6s-manager") == 0);
-    assert_true(strncmp(intf, "IP.Interface.", 13) == 0);
-
-    netmodel_query_t* q = malloc(sizeof(netmodel_query_t*));
-
-    amxc_var_set(cstring_t, &name, "dummypool");
-
-    handler(NULL, &name, userdata);
-
-    amxc_var_clean(&name);
-    return q;
-}
-
 bool __wrap_netmodel_hasFlag(const char* intf,
                              UNUSED const char* flag,
                              UNUSED const char* condition,
@@ -173,17 +141,4 @@ bool __wrap_netmodel_hasFlag(const char* intf,
 
 void __wrap_netmodel_closeQuery(netmodel_query_t* query) {
     free(query);
-}
-
-amxc_var_t* __wrap_netmodel_getAddrs(UNUSED const char* intf,
-                                     UNUSED const char* flag,
-                                     UNUSED const char* traverse) {
-    amxc_var_t* ret = NULL;
-    amxc_var_t* table = NULL;
-    amxc_var_new(&ret);
-    amxc_var_set_type(ret, AMXC_VAR_ID_LIST);
-
-    table = amxc_var_add(amxc_htable_t, ret, NULL);
-    amxc_var_add_key(cstring_t, table, "Address", "fe80::/10");
-    return ret;
 }

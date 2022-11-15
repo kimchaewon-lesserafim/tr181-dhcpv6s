@@ -74,32 +74,6 @@
 
 /**
  * @brief
- * Callback function for the isUp query. Will update the Status of the pool.
- *
- * @param sig_name Signal name, not used.
- * @param data Boolean value, 1 if the interface is UP, 0 elsewhere.
- * @param priv Private server_info_t corresponding to the pool which is registered to the interface.
- */
-static void interface_changed_state_cb(UNUSED const char* const sig_name,
-                                       const amxc_var_t* const data,
-                                       void* const priv) {
-    bool is_up = 0;
-    server_info_t* info = (server_info_t*) priv;
-    SAH_TRACEZ_INFO(ME, "Callback function for isUp query called.");
-
-    when_null_trace(data, exit, ERROR, "Data is null.");
-    when_null_trace(info, exit, ERROR, "Unable to retrieve info for the pool.");
-    when_null_trace(info->obj, exit, ERROR, "Unable to retrieve the pool object.");
-
-    is_up = amxc_var_dyncast(bool, data);
-    info->flags.bit.intf_up = is_up;
-    sync_pool_status(info->obj);
-exit:
-    return;
-}
-
-/**
- * @brief
  * Fill the IA_PD and/or IA_NA data model lists with a prefix instance variant coming from a netmodel query.
  *
  * @param prefix_entry Netmodel variant instance to extract data from.
@@ -204,6 +178,8 @@ static void interface_name_cb(UNUSED const char* const sig_name,
                               void* const priv) {
     char* intf_name = NULL;
     server_info_t* info = (server_info_t*) priv;
+    const amxc_llist_t* addr_list = NULL;
+    amxc_var_t* addr = NULL;
 
     SAH_TRACEZ_INFO(ME, "Callback function for getFirstParameter query called.");
 
@@ -211,7 +187,12 @@ static void interface_name_cb(UNUSED const char* const sig_name,
     when_null_trace(info, exit, ERROR, "Unable to retrieve info for the pool.");
     when_null_trace(info->obj, exit, ERROR, "Unable to retrieve the pool object.");
 
-    intf_name = amxc_var_dyncast(cstring_t, data);
+    addr_list = amxc_var_constcast(amxc_llist_t, data);
+    when_false_trace(!amxc_llist_is_empty(addr_list), exit, ERROR, "No lla addr.");
+
+    addr = amxc_var_from_llist_it(amxc_llist_get_first(addr_list));
+
+    intf_name = amxc_var_dyncast(cstring_t, GET_ARG(addr, "NetDevName"));
     when_null_trace(intf_name, exit, ERROR, "Cannot get the interface name from NetModel.");
     free(info->intf_name);
     info->intf_name = intf_name;
@@ -230,9 +211,6 @@ exit:
  */
 void server_info_clear(server_info_t* info) {
     when_null_trace(info, exit, WARNING, "Info given is null");
-    if(info->q_state != NULL) {
-        netmodel_closeQuery(info->q_state);
-    }
     if(info->q_prefix != NULL) {
         netmodel_closeQuery(info->q_prefix);
     }
@@ -269,10 +247,6 @@ void server_info_disable(amxd_object_t* obj) {
     when_null_trace(obj->priv, exit, ERROR, "Cannot get the private server info from pool object.");
     info = (server_info_t*) obj->priv;
 
-    if(info->q_state != NULL) {
-        netmodel_closeQuery(info->q_state);
-        info->q_state = NULL;
-    }
     if(info->q_prefix != NULL) {
         netmodel_closeQuery(info->q_prefix);
         info->q_prefix = NULL;
@@ -307,19 +281,8 @@ static void server_info_open_queries(amxd_object_t* obj) {
     when_null_trace(obj->priv, exit, ERROR, "Cannot get private server info data from pool object.");
     info = (server_info_t*) obj->priv;
 
-    if(info->q_state != NULL) {
-        netmodel_closeQuery(info->q_state);
-        info->q_state = NULL;
-    }
-    info->q_state = netmodel_openQuery_isUp((const char*) info->intf_path,
-                                            "dhcp6s-manager",
-                                            "ipv6-up",
-                                            netmodel_traverse_down,
-                                            interface_changed_state_cb,
-                                            (void*) info);
-    if(info->q_state == NULL) {
-        SAH_TRACEZ_ERROR(ME, "Pool[%s] failed to open isUP query", info->pool_name);
-    }
+    free(info->intf_path);
+    info->intf_path = amxd_object_get_value(cstring_t, obj, "Interface", NULL);
 
     if(info->q_prefix != NULL) {
         netmodel_closeQuery(info->q_prefix);
@@ -339,42 +302,15 @@ static void server_info_open_queries(amxd_object_t* obj) {
         netmodel_closeQuery(info->q_name);
         info->q_name = NULL;
     }
-    info->q_name = netmodel_openQuery_getFirstParameter((const char*) info->intf_path,
-                                                        "dhcp6s-manager",
-                                                        "NetDevName",
-                                                        "netdev-bound",
-                                                        netmodel_traverse_down,
-                                                        interface_name_cb,
-                                                        (void*) info);
+    info->q_name = netmodel_openQuery_getAddrs((const char*) info->intf_path,
+                                               "dhcp6s-manager",
+                                               "ipv6 && link",
+                                               netmodel_traverse_down,
+                                               interface_name_cb,
+                                               (void*) info);
     if(info->q_name == NULL) {
         SAH_TRACEZ_ERROR(ME, "Pool[%s] failed to open name query", info->pool_name);
     }
-exit:
-    return;
-}
-
-/**
- * @brief
- * Fill the pool information private data with interface parameters.
- *
- * @param obj The amxd pool object.
- */
-static void server_info_get_intf_params(amxd_object_t* obj) {
-    server_info_t* info = NULL;
-    char* intf_path = NULL;
-
-    when_null_trace(obj, exit, ERROR, "Cannot get the pool object.");
-    when_null_trace(obj->priv, exit, ERROR, "Cannot get private server info data from pool object.");
-    info = (server_info_t*) obj->priv;
-
-    intf_path = amxd_object_get_value(cstring_t, obj, "Interface", NULL);
-    when_null_trace(intf_path, exit, ERROR, "Cannot get the interface entry from the pool object.");
-    free(info->intf_path);
-    info->intf_path = intf_path;
-
-    free(info->intf_name);
-    info->intf_name = amxc_var_dyncast(cstring_t, netmodel_getFirstParameter(intf_path, "NetDevName", NULL, netmodel_traverse_down));
-    when_null_trace(info->intf_name, exit, ERROR, "Cannot get the interface name from NetModel.");
 exit:
     return;
 }
@@ -397,7 +333,6 @@ void server_info_enable(amxd_object_t* obj) {
     amxd_object_for_all(info->obj, ".Client.*", dm_remove_client, info);
     amxc_var_clean((info->last_client_htable));
 
-    server_info_get_intf_params(obj);
     server_info_open_queries(obj);
 exit:
     return;
