@@ -1,3 +1,9 @@
+dhcpv6s-manager (0.9.12) unstable; urgency=medium
+
+  * [DHCPv6 server] change is up query with an lla check
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 15 Nov 2022 18:19:39 +0000
+
 dhcpv6s-manager (0.9.11) unstable; urgency=medium
 
   * [TR181-DHCPv6] memory leak detected
