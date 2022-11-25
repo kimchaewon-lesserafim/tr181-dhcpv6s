@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.9.13 - 2022-11-25(14:28:56 +0000)
+
+### Fixes
+
+- [DHCPv6 server] Only check Enable for the open and close of the firewall
+
 ## Release v0.9.12 - 2022-11-15(18:19:39 +0000)
 
 ### Fixes
