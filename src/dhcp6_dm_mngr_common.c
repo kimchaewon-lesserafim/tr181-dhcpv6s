@@ -269,15 +269,17 @@ amxd_status_t sync_pool_status(amxd_object_t* pool) {
     when_failed_trace(status, exit, ERROR, "Cannot fill data for controller.");
 
     controller = amxd_object_get_value(cstring_t, info->obj, "ConfigController", NULL);
-    when_null_trace(controller, exit, ERROR, "Cannot get controller from pool.");
-    enable = ((info->flags.all_flags & INFO_FLAG_START_SERVICE) == INFO_FLAG_START_SERVICE);
+    when_null_trace(controller, exit, ERROR, "Cannot gets controller from pool.");
 
-    if(enable) {
+    if((info->flags.bit.enable) && !(info->flags.bit.firewall_up)) {
         firewall_open_dhcp_port(pool);
-    } else {
-        firewall_close_dhcp_port(pool);
+        info->flags.bit.firewall_up = 1;
     }
-
+    if(!(info->flags.bit.enable) && (info->flags.bit.firewall_up)) {
+        firewall_close_dhcp_port(pool);
+        info->flags.bit.firewall_up = 0;
+    }
+    enable = ((info->flags.all_flags & INFO_FLAG_START_SERVICE) == INFO_FLAG_START_SERVICE);
     status = amxm_execute_function(controller,
                                    MOD_DHCPV6S_UCI,
                                    enable ? "enable-pool" : "disable-pool",
@@ -288,7 +290,6 @@ amxd_status_t sync_pool_status(amxd_object_t* pool) {
     if(info->flags.all_flags == INFO_FLAG_ALL_ENABLE) {
         amxd_object_set_value(cstring_t, pool, "Status", "Enabled");
     } else {
-        firewall_close_dhcp_port(pool);
         amxd_object_set_value(cstring_t, pool, "Status", "Error_Misconfigured");
     }
     if(!info->flags.bit.enable) {

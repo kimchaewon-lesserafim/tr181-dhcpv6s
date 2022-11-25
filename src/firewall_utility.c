@@ -101,9 +101,6 @@ void firewall_open_dhcp_port(amxd_object_t* pool) {
 
     info = (server_info_t*) pool->priv;
     when_str_empty_trace(info->intf_path, exit, ERROR, "Unable to get pool interface");
-    when_str_empty_trace(info->intf_name, exit, ERROR, "Unable to get pool interface name");
-
-    SAH_TRACEZ_INFO(ME, "Opening firewall port '%d' for interface '%s'...", DHCP6_SERVER_PORT, info->intf_name);
 
     amxc_string_setf(&interface_path, "Device.%s", info->intf_path);
 
@@ -152,9 +149,6 @@ void firewall_close_dhcp_port(amxd_object_t* pool) {
     when_null_trace(pool->priv, exit, ERROR, "Unable to get pool private data.");
 
     info = (server_info_t*) pool->priv;
-    when_str_empty_trace(info->intf_name, exit, ERROR, "Unable to get pool[%s] interface name", info->pool_name);
-
-    SAH_TRACEZ_INFO(ME, "Closing firewall service alias %s", info->intf_name);
 
     amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(cstring_t, &args, "id", info->fw_alias);

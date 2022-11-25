@@ -110,8 +110,8 @@ amxd_status_t disable_pool(amxd_object_t* pool) {
     info = (server_info_t*) pool->priv;
     when_null_trace(info, exit, ERROR, "Cannot get server info from pool object.");
     info->flags.bit.enable = 0;
-    server_info_disable(pool);
     status = sync_pool_status(pool);
+    server_info_disable(pool);
     when_failed_trace(status, exit, ERROR, "Cannot sync status.");
 exit:
     return status;
