@@ -1,3 +1,9 @@
+dhcpv6s-manager (0.9.14) unstable; urgency=medium
+
+  * [Config] coredump generation should be configurable
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 09 Dec 2022 09:20:22 +0000
+
 dhcpv6s-manager (0.9.13) unstable; urgency=medium
 
   * [DHCPv6 server] Only check Enable for the open and close of the firewall
