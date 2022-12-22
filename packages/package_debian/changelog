@@ -1,3 +1,9 @@
+dhcpv6s-manager (0.9.15) unstable; urgency=medium
+
+  * [dhcpv6s-manager] enable guest pool
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 22 Dec 2022 16:38:55 +0000
+
 dhcpv6s-manager (0.9.14) unstable; urgency=medium
 
   * [Config] coredump generation should be configurable
