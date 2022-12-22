@@ -617,7 +617,11 @@ int dm_mngr_set_leases(UNUSED const char* function_name,
 
         if((info != NULL) && (info->intf_name != NULL) && (strncmp(info->intf_name, amxc_var_key(amxc_var_get_first(args)), strlen(info->intf_name)) == 0)) {
 
-            if(info->flags.all_flags != INFO_FLAG_ALL_ENABLE) {
+            if(!(info->flags.bit.enable &&
+                 info->flags.bit.intf_exist &&
+                 info->flags.bit.have_prefix &&
+                 info->flags.bit.serv_ok &&
+                 info->flags.bit.firewall_up)) {
                 status = amxd_status_ok;
                 goto exit;
             }

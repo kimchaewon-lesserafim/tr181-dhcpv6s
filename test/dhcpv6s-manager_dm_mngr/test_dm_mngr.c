@@ -260,7 +260,7 @@ void test_populate_leases_from_controller(UNUSED void** state) {
     obj->priv = info;
     info->obj = obj;
     info->intf_name = "dummypool";
-    info->flags.all_flags = INFO_FLAG_ALL_ENABLE;
+    info->flags.all_flags = 0xff;
 
     amxc_var_t* interfaces = amxc_var_add_key(amxc_htable_t, &parameters, "dummypool", NULL);
     amxc_var_t* leases = amxc_var_add_key(amxc_htable_t, interfaces, "0abcdef123123123123123123123", NULL);

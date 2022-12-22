@@ -38,11 +38,11 @@ install: all
 	$(INSTALL) -d -m 0755 $(DEST)//etc/amx/tr181-dhcpv6/defaults.d
 	$(foreach odl,$(wildcard odl/defaults.d/*.odl), $(INSTALL) -D -p -m 0644 $(odl) $(DEST)/etc/amx/tr181-dhcpv6/defaults.d/;)
 	$(INSTALL) -d -m 0755 $(DEST)$(BINDIR)
+	ln -sfr $(DEST)/usr/bin/amxrt $(DEST)$(BINDIR)/$(COMPONENT)
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/$(COMPONENT).so $(DEST)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod-dhcpv6s-uci.so $(DEST)/usr/lib/amx/$(COMPONENT)/modules/mod-dhcpv6s-uci.so
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod-dhcpv6s-odhcpd.so $(DEST)/usr/lib/amx/$(COMPONENT)/modules/mod-dhcpv6s-odhcpd.so
 	$(INSTALL) -D -p -m 0755 scripts/$(COMPONENT).sh $(DEST)$(INITDIR)/$(COMPONENT)
-	ln -sfr $(DEST)/usr/bin/amxrt $(DEST)$(BINDIR)/$(COMPONENT)
 
 package: all
 	$(INSTALL) -d -m 0755 $(PKGDIR)//etc/amx/$(COMPONENT)
@@ -52,6 +52,7 @@ package: all
 	$(INSTALL) -d -m 0755 $(PKGDIR)//etc/amx/tr181-dhcpv6/defaults.d
 	$(INSTALL) -D -p -m 0644 odl/defaults.d/*.odl $(PKGDIR)/etc/amx/tr181-dhcpv6/defaults.d/
 	$(INSTALL) -d -m 0755 $(PKGDIR)$(BINDIR)
+	ln -sfr $(PKGDIR)/usr/bin/amxrt $(PKGDIR)$(BINDIR)/$(COMPONENT)
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/$(COMPONENT).so $(PKGDIR)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod-dhcpv6s-uci.so $(PKGDIR)/usr/lib/amx/$(COMPONENT)/modules/mod-dhcpv6s-uci.so
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod-dhcpv6s-odhcpd.so $(PKGDIR)/usr/lib/amx/$(COMPONENT)/modules/mod-dhcpv6s-odhcpd.so

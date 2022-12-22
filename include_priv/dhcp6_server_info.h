@@ -71,9 +71,6 @@ extern "C"
 {
 #endif
 
-#define INFO_FLAG_START_SERVICE 0x07
-#define INFO_FLAG_ALL_ENABLE    0x1f
-
 struct info_flags {
     uint8_t enable : 1;
     uint8_t intf_exist : 1;

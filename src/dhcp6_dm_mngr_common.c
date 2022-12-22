@@ -279,7 +279,7 @@ amxd_status_t sync_pool_status(amxd_object_t* pool) {
         firewall_close_dhcp_port(pool);
         info->flags.bit.firewall_up = 0;
     }
-    enable = ((info->flags.all_flags & INFO_FLAG_START_SERVICE) == INFO_FLAG_START_SERVICE);
+    enable = info->flags.bit.enable && info->flags.bit.intf_exist && info->flags.bit.have_prefix;
     status = amxm_execute_function(controller,
                                    MOD_DHCPV6S_UCI,
                                    enable ? "enable-pool" : "disable-pool",
@@ -287,7 +287,7 @@ amxd_status_t sync_pool_status(amxd_object_t* pool) {
                                    &ret);
     info->flags.bit.serv_ok = status == amxd_status_ok;
 
-    if(info->flags.all_flags == INFO_FLAG_ALL_ENABLE) {
+    if(enable && info->flags.bit.serv_ok && info->flags.bit.firewall_up) {
         amxd_object_set_value(cstring_t, pool, "Status", "Enabled");
     } else {
         amxd_object_set_value(cstring_t, pool, "Status", "Error_Misconfigured");
