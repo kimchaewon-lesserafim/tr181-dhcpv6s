@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.9.15 - 2022-12-22(16:38:55 +0000)
+
+### Fixes
+
+- [dhcpv6s-manager] enable guest pool
+
 ## Release v0.9.14 - 2022-12-09(09:20:21 +0000)
 
 ### Fixes
