@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.9.16 - 2022-12-28(09:16:17 +0000)
+
+### Fixes
+
+- [dhcpv6-manager] send event when status is updated
+
 ## Release v0.9.15 - 2022-12-22(16:38:55 +0000)
 
 ### Fixes

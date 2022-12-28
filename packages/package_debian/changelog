@@ -1,3 +1,9 @@
+dhcpv6s-manager (0.9.16) unstable; urgency=medium
+
+  * [dhcpv6-manager] send event when status is updated
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 28 Dec 2022 09:16:17 +0000
+
 dhcpv6s-manager (0.9.15) unstable; urgency=medium
 
   * [dhcpv6s-manager] enable guest pool
