@@ -102,7 +102,6 @@ exit:
 amxd_status_t disable_pool(amxd_object_t* pool) {
     amxd_status_t status = amxd_status_unknown_error;
     server_info_t* info = NULL;
-
     when_null_trace(pool, exit, ERROR, "Cannot get pool object.");
     if(pool->priv == NULL) {
         server_info_create(pool);

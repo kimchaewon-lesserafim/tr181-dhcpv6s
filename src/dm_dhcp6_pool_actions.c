@@ -142,11 +142,7 @@ static amxd_status_t remove_pool(amxd_object_t* pool) {
     amxc_var_init(&data);
 
     when_null_trace(pool, exit, ERROR, "Cannot get pool data.");
-
-    status = disable_pool(pool);
-    when_failed_trace(status, exit, ERROR, "Unable to disable pool.");
     server_info_clear((server_info_t*) pool->priv);
-
     amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
     params = amxc_var_add_key(amxc_htable_t, &data, PARAMS, NULL);
     when_null_trace(params, exit, ERROR, "Unable to set parameter to data variant.");

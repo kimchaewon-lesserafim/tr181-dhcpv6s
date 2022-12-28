@@ -253,6 +253,7 @@ exit:
 amxd_status_t sync_pool_status(amxd_object_t* pool) {
     amxd_status_t status = amxd_status_unknown_error;
     server_info_t* info = NULL;
+    amxd_trans_t trans;
     char* controller = NULL;
     bool enable = false;
     amxc_var_t ret;
@@ -260,6 +261,8 @@ amxd_status_t sync_pool_status(amxd_object_t* pool) {
 
     amxc_var_init(&ret);
     amxc_var_init(&data);
+    amxd_trans_init(&trans);
+    amxd_trans_select_object(&trans, pool);
 
     when_null_trace(pool, exit, ERROR, "Cannot get pool object.");
     info = (server_info_t*) pool->priv;
@@ -270,7 +273,6 @@ amxd_status_t sync_pool_status(amxd_object_t* pool) {
 
     controller = amxd_object_get_value(cstring_t, info->obj, "ConfigController", NULL);
     when_null_trace(controller, exit, ERROR, "Cannot gets controller from pool.");
-
     if((info->flags.bit.enable) && !(info->flags.bit.firewall_up)) {
         firewall_open_dhcp_port(pool);
         info->flags.bit.firewall_up = 1;
@@ -288,17 +290,19 @@ amxd_status_t sync_pool_status(amxd_object_t* pool) {
     info->flags.bit.serv_ok = status == amxd_status_ok;
 
     if(enable && info->flags.bit.serv_ok && info->flags.bit.firewall_up) {
-        amxd_object_set_value(cstring_t, pool, "Status", "Enabled");
+        amxd_trans_set_value(cstring_t, &trans, "Status", "Enabled");
     } else {
-        amxd_object_set_value(cstring_t, pool, "Status", "Error_Misconfigured");
+        amxd_trans_set_value(cstring_t, &trans, "Status", "Error_Misconfigured");
     }
     if(!info->flags.bit.enable) {
-        amxd_object_set_value(cstring_t, pool, "Status", "Disabled");
+        amxd_trans_set_value(cstring_t, &trans, "Status", "Disabled");
     }
-
+    status = amxd_trans_apply(&trans, dhcp6_get_dm());
+    when_failed_trace(status, exit, ERROR, "Cannot update Status of pool.");
 exit:
     free(controller);
     amxc_var_clean(&data);
     amxc_var_clean(&ret);
+    amxd_trans_clean(&trans);
     return status;
 }
