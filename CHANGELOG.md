@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.9.17 - 2023-01-09(09:59:14 +0000)
+
+### Fixes
+
+- avoidable copies of strings, htables and lists
+
 ## Release v0.9.16 - 2022-12-28(09:16:17 +0000)
 
 ### Fixes

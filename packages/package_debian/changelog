@@ -1,3 +1,9 @@
+dhcpv6s-manager (0.9.17) unstable; urgency=medium
+
+  * avoidable copies of strings, htables and lists
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 09 Jan 2023 09:59:14 +0000
+
 dhcpv6s-manager (0.9.16) unstable; urgency=medium
 
   * [dhcpv6-manager] send event when status is updated
