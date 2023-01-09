@@ -87,6 +87,7 @@
 void firewall_open_dhcp_port(amxd_object_t* pool) {
     amxc_var_t args;
     amxc_var_t ret;
+    amxc_var_t* tmp = NULL;
     amxc_string_t interface_path;
     amxd_status_t status = amxd_status_unknown_error;
     server_info_t* info = NULL;
@@ -108,7 +109,8 @@ void firewall_open_dhcp_port(amxd_object_t* pool) {
     amxc_var_add_key(cstring_t, &args, "id", info->fw_alias);
     amxc_var_add_key(uint32_t, &args, "destination_port", DHCP6_SERVER_PORT);
     amxc_var_add_key(bool, &args, "enable", true);
-    amxc_var_add_key(cstring_t, &args, "interface", amxc_string_get(&interface_path, 0));
+    tmp = amxc_var_add_new_key(&args, "interface");
+    amxc_var_push(cstring_t, tmp, amxc_string_take_buffer(&interface_path));
     amxc_var_add_key(uint32_t, &args, "ipversion", 6);
     amxc_var_add_key(cstring_t, &args, "protocol", "UDP"); // Only UDP
 
