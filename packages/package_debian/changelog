@@ -1,3 +1,9 @@
+dhcpv6s-manager (0.10.1) unstable; urgency=medium
+
+  * [CI] Update dependencies
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 31 Jan 2023 13:54:31 +0000
+
 dhcpv6s-manager (0.10.0) unstable; urgency=medium
 
   * update DNS data model with hosts from DHCP server pool

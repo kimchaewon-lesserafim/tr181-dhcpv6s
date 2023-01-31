@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.10.1 - 2023-01-31(13:54:30 +0000)
+
+### Other
+
+- [CI] Update dependencies
+
 ## Release v0.10.0 - 2023-01-31(11:49:05 +0000)
 
 ### New
