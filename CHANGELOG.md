@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.9.18 - 2023-01-31(08:21:10 +0000)
+
+### Fixes
+
+- No GUA Address received after IA_NA request is sent
+
 ## Release v0.9.17 - 2023-01-09(09:59:14 +0000)
 
 ### Fixes

@@ -1,3 +1,9 @@
+dhcpv6s-manager (0.9.18) unstable; urgency=medium
+
+  * No GUA Address received after IA_NA request is sent
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 31 Jan 2023 08:21:11 +0000
+
 dhcpv6s-manager (0.9.17) unstable; urgency=medium
 
   * avoidable copies of strings, htables and lists
