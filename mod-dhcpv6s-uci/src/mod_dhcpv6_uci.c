@@ -70,28 +70,6 @@
 
 #define ME "dhcpv6s_uci"
 
-enum DHCP6_UCI_PARAMS {
-    DHCP6_INTERFACE,
-    DNS_SERVERS,
-    NTP_SERVERS,
-    DHCP6_END
-};
-
-struct dhcp6_param_translation {
-    const char* uci;
-    const char* tr181;
-} tr181_translation[] = {
-    { "interface", "Interface"},   /* DHCP6_INTERFACE */
-    { "dns", "DNS"},               /* local DNS_SERVERS */
-    { "ntp", "NTP"}                /* local NTP_SERVERS */
-};
-
-struct _mod_dhcpv6_uci {
-    amxm_shared_object_t* so;
-};
-
-static struct _mod_dhcpv6_uci uci;
-
 /**
  * @brief
  * Translate the DHCPv6 pool parameters to uci configuration.
@@ -100,35 +78,36 @@ static struct _mod_dhcpv6_uci uci;
  * @param dest uci configuration to fill .
  */
 static void translate_tr181_to_uci(amxc_var_t* orig, amxc_var_t* dest) {
-    const char* tr181_alias = NULL;
-    amxc_var_t* tmp_list = NULL;
-    const char* tmp = NULL;
+    amxc_var_t* var = NULL;
 
     when_null_trace(orig, exit, ERROR, "Unable to get DHCPv6 pool parameters.");
     when_null_trace(dest, exit, ERROR, "Return variant not initialised.");
 
-    tr181_alias = GET_CHAR(orig, "dhcpv6s181alias");
-    if((tr181_alias != NULL) && (*tr181_alias != '\0')) {
-        amxc_var_add_key(cstring_t, dest, "dhcpv6s181alias", GET_CHAR(orig, "dhcpv6s181alias"));
-    }
-
     amxc_var_add_key(cstring_t, dest, "dhcpv6", "server");
     amxc_var_add_key(bool, dest, "dns_service", 1);
 
-    tmp = GET_CHAR(orig, tr181_translation[DHCP6_INTERFACE].tr181);
-    if((tmp != NULL) && (*tmp != '\0')) {
-        amxc_var_add_key(cstring_t, dest, tr181_translation[DHCP6_INTERFACE].uci, tr181_alias); // uci can't handle tr181 interface paths
+    var = GET_ARG(orig, "dhcpv6s181alias");
+    if(var != NULL) {
+        const char* tr181_alias = GET_CHAR(var, NULL);
+        amxc_var_add_key(cstring_t, dest, "dhcpv6s181alias", tr181_alias);
+        amxc_var_add_key(cstring_t, dest, "interface", tr181_alias); // uci can't handle tr181 interface paths
     }
 
-    tmp_list = GET_ARG(orig, tr181_translation[DNS_SERVERS].tr181);
-    if(tmp_list != NULL) {
-        amxc_var_add_key(amxc_llist_t, dest, tr181_translation[DNS_SERVERS].uci, amxc_var_constcast(amxc_llist_t, tmp_list));
+    var = GET_ARG(orig, "InterfaceName");
+    if(var != NULL) {
+        amxc_var_add_key(cstring_t, dest, "ifname", GET_CHAR(var, NULL));
     }
 
-    tmp_list = GET_ARG(orig, tr181_translation[NTP_SERVERS].tr181);
-    if(tmp_list != NULL) {
-        amxc_var_add_key(amxc_llist_t, dest, tr181_translation[NTP_SERVERS].uci, amxc_var_constcast(amxc_llist_t, tmp_list));
+    var = GET_ARG(orig, "DNS");
+    if(var != NULL) {
+        amxc_var_add_key(amxc_llist_t, dest, "dns", amxc_var_constcast(amxc_llist_t, var));
     }
+
+    var = GET_ARG(orig, "NTP");
+    if(var != NULL) {
+        amxc_var_add_key(amxc_llist_t, dest, "ntp", amxc_var_constcast(amxc_llist_t, var));
+    }
+
 exit:
     return;
 }
@@ -164,14 +143,13 @@ static int uci_enable_pool(UNUSED const char* function_name,
     retval = uci_call("set", "dhcp", alias, "dhcp", &uci_args, ret);
     if(retval != 0) {
         retval = uci_call("add", "dhcp", alias, "dhcp", &uci_args, ret);
-        when_failed_trace(retval, exit, ERROR, "Unable to set dhcp entry in uci.");
+        when_failed_trace(retval, exit, ERROR, "Unable to set dhcp entry in uci of %s.", alias);
     }
 
     retval = uci_call("commit", "dhcp", NULL, NULL, NULL, ret);
-    when_failed_trace(retval, exit, ERROR, "Unable to commit change to uci.");
+    when_failed_trace(retval, exit, ERROR, "Unable to commit change to uci of %s.", alias);
 exit:
     amxc_var_clean(ret);
-    amxc_var_clean(params);
     amxc_var_clean(&uci_args);
     return retval;
 }
@@ -191,14 +169,11 @@ static int uci_disable_pool(UNUSED const char* function_name,
                             amxc_var_t* ret) {
     int retval = 1;
     amxc_var_t uci_args;
-    amxc_var_t empty_list;
     amxc_var_t* params = NULL;
     const char* alias = NULL;
 
     amxc_var_init(&uci_args);
     amxc_var_set_type(&uci_args, AMXC_VAR_ID_HTABLE);
-    amxc_var_init(&empty_list);
-    amxc_var_set_type(&empty_list, AMXC_VAR_ID_LIST);
 
     params = GET_ARG(args, PARAMS);
     when_null_trace(params, exit, ERROR, "Unable to get pool parameters.");
@@ -207,13 +182,14 @@ static int uci_disable_pool(UNUSED const char* function_name,
 
     amxc_var_add_key(cstring_t, &uci_args, "dhcpv6", "disabled");
     amxc_var_add_key(bool, &uci_args, "dns_service", 0);
+
     retval = uci_call("set", "dhcp", alias, "dhcp", &uci_args, ret);
-    when_failed_trace(retval, exit, ERROR, "Unable to set dhcpv6 to disable.");
+    when_failed_trace(retval, exit, ERROR, "Unable to set dhcpv6 to disable of %s.", alias);
+
     retval = uci_call("commit", "dhcp", NULL, NULL, NULL, ret);
-    when_failed_trace(retval, exit, ERROR, "Unable to commit change to uci.");
+    when_failed_trace(retval, exit, ERROR, "Unable to commit change to uci of %s.", alias);
 exit:
     amxc_var_clean(&uci_args);
-    amxc_var_clean(&empty_list);
     return retval;
 }
 
@@ -225,23 +201,11 @@ exit:
  */
 static AMXM_CONSTRUCTOR dhcpv6_uci_start(void) {
     amxm_module_t* mod = NULL;
+    amxm_shared_object_t* so = amxm_so_get_current();
 
-    uci.so = amxm_so_get_current();
-
-    amxm_module_register(&mod, uci.so, MOD_DHCPV6S_UCI);
+    amxm_module_register(&mod, so, MOD_DHCPV6S_UCI);
     amxm_module_add_function(mod, "enable-pool", uci_enable_pool);
     amxm_module_add_function(mod, "disable-pool", uci_disable_pool);
 
-    return 0;
-}
-
-/**
- * @brief
- * Stop and clean the uci module.
- *
- * @return AMXM_DESTRUCTOR always return 0.
- */
-static AMXM_DESTRUCTOR dhcpv6_uci_stop(void) {
-    uci.so = NULL;
     return 0;
 }

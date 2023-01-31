@@ -129,7 +129,7 @@ int __wrap_amxb_call(UNUSED amxb_bus_ctx_t* const bus_ctx,
     amxc_var_add_key(cstring_t, ipv6addrc1, "address", "fd16:b52a:a535::99a");
 
     amxc_var_t* lease2 = amxc_var_add(amxc_htable_t, leases, NULL);
-    amxc_var_add_key(cstring_t, lease2, "duid", "0abcdef123123123123123123123");
+    amxc_var_add_key(cstring_t, lease2, "duid", "0abcdef123123123123123123124");
     amxc_var_t* ipv6addr2 = amxc_var_add_key(amxc_llist_t, lease2, "ipv6-prefix", NULL);
     amxc_var_t* ipv6addrc2 = amxc_var_add(amxc_htable_t, ipv6addr2, NULL);
     amxc_var_add_key(cstring_t, ipv6addrc2, "address", "fd16:b52a:a535:4::");

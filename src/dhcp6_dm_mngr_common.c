@@ -220,7 +220,7 @@ static amxd_status_t fill_data_for_controller(amxc_var_t* data, server_info_t* i
     amxc_var_t* ntp_list = NULL;
 
     when_null_trace(data, exit, ERROR, "No data to be filled for the controller.");
-    when_null_trace(info, exit, ERROR, "No private information data given for the pool.")
+    when_null_trace(info, exit, ERROR, "No private information data given for the pool.");
 
     amxc_var_set_type(data, AMXC_VAR_ID_HTABLE);
     params = amxc_var_add_key(amxc_htable_t, data, PARAMS, NULL);
@@ -229,6 +229,7 @@ static amxd_status_t fill_data_for_controller(amxc_var_t* data, server_info_t* i
     status = set_alias(params);
     when_failed_trace(status, exit, ERROR, "Unable to set alias.");
     amxc_var_add_key(cstring_t, params, "Interface", info->intf_path);
+    amxc_var_add_key(cstring_t, params, "InterfaceName", info->intf_name);
     dns_list = amxc_var_add_key(amxc_llist_t, params, "DNS", NULL);
     get_dns_servers(dns_list, info);
     ntp_list = amxc_var_add_key(amxc_llist_t, params, "NTP", NULL);

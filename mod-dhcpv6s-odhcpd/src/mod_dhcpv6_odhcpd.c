@@ -126,10 +126,14 @@ void odhcpd_get_leases(UNUSED amxp_timer_t* local_timer,
 
         amxc_var_for_each(lease, GET_ARG(intf, "leases")) {
             bool prefix = GET_ARG(lease, "ipv6-addr") == NULL;
-            amxc_var_t* client = amxc_var_add_key(amxc_htable_t, params, GET_CHAR(lease, "duid"), NULL);
+            amxc_var_t* client = NULL;
+            amxc_var_t* ip_addr_list = NULL;
+
+            client = amxc_var_add_key(amxc_htable_t, params, GET_CHAR(lease, "duid"), NULL);
             when_null_trace(client, exit_lease_build, ERROR, "Unable to add %s key to return data.", GET_CHAR(lease, "duid"));
-            amxc_var_t* ip_addr_list = amxc_var_add_key(amxc_llist_t, client, prefix ? "ipv6-prefix" : "ipv6-addr", NULL);
-            when_null_trace(client, exit_lease_build, ERROR, "Unable to add ipv6-addr key to return data.");
+            ip_addr_list = amxc_var_add_key(amxc_llist_t, client, prefix ? "ipv6-prefix" : "ipv6-addr", NULL);
+            when_null_trace(ip_addr_list, exit_lease_build, ERROR, "Unable to add ipv6-addr key to return data.");
+
             amxc_var_for_each(ip_addr, GET_ARG(lease, prefix ? "ipv6-prefix" : "ipv6-addr")) {
                 amxc_var_t* ip_addr_cpy = amxc_var_add(amxc_htable_t, ip_addr_list, NULL);
                 amxc_ts_t validt;
@@ -143,14 +147,12 @@ void odhcpd_get_leases(UNUSED amxp_timer_t* local_timer,
             }
         }
 
+        status = amxm_execute_function("self",
+                                       MOD_DM_MNGR,
+                                       "set-leases",
+                                       &data,
+                                       &ret);
 exit_lease_build:
-        if(amxc_var_get_first(params) != NULL) {
-            status = amxm_execute_function("self",
-                                           MOD_DM_MNGR,
-                                           "set-leases",
-                                           &data,
-                                           &ret);
-        }
         if(status != 0) {
             SAH_TRACEZ_WARNING(ME, "Cannot update lease for %s.", amxc_var_key(intf));
         }
