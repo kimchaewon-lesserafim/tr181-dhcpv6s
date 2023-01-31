@@ -64,6 +64,7 @@
 #include <setjmp.h>
 #include <stdarg.h>
 #include <cmocka.h>
+#include <string.h>
 
 #include <amxc/amxc.h>
 #include <amxp/amxp.h>
@@ -75,28 +76,34 @@
 #include <amxo/amxo.h>
 
 #include "dhcp6_priv.h"
-#include "test_start_stop.h"
+#include "dhcp6_dm_mngr.h"
+#include "test_pool_events.h"
+#include "netmodel/client.h"
+#include "../common/common_functions.h"
+
+#define DHCPV6S_ODL_DEF "../../odl/dhcpv6s-manager_definition.odl"
 
 static amxd_dm_t dm;
 static amxo_parser_t parser;
 
-int __wrap_amxm_execute_function(const char* const shared_object_name,
-                                 const char* const module_name,
-                                 const char* const func_name,
-                                 amxc_var_t* args,
-                                 amxc_var_t* ret);
-
-int __wrap_amxm_execute_function(UNUSED const char* const shared_object_name,
-                                 UNUSED const char* const module_name,
-                                 UNUSED const char* const func_name,
-                                 UNUSED amxc_var_t* args,
-                                 UNUSED amxc_var_t* ret) {
-    return 0;
-}
-
-static void handle_events(void) {
-    while(amxp_signal_read() == 0) {
-    }
+int __wrap_amxb_get(UNUSED amxb_bus_ctx_t* const bus_ctx,
+                    UNUSED const char* object,
+                    UNUSED int32_t depth,
+                    amxc_var_t* ret,
+                    UNUSED int timeout) {
+    amxc_var_t obj_ht;
+    amxc_var_t values;
+    amxc_var_set_type(ret, AMXC_VAR_ID_LIST);
+    amxc_var_init(&values);
+    amxc_var_init(&obj_ht);
+    amxc_var_set_type(&values, AMXC_VAR_ID_HTABLE);
+    amxc_var_set_type(&obj_ht, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &values, "Alias", "lan");
+    amxc_var_add_key(amxc_htable_t, &obj_ht, "IP.Interface.3", amxc_var_constcast(amxc_htable_t, &values));
+    amxc_var_add(amxc_htable_t, ret, amxc_var_constcast(amxc_htable_t, &obj_ht));
+    amxc_var_clean(&values);
+    amxc_var_clean(&obj_ht);
+    return AMXB_STATUS_OK;
 }
 
 int test_setup(UNUSED void** state) {
@@ -107,6 +114,10 @@ int test_setup(UNUSED void** state) {
 
     root_obj = amxd_dm_get_root(&dm);
     assert_non_null(root_obj);
+
+    resolver_add_all_functions(&parser);
+
+    assert_int_equal(amxo_parser_parse_file(&parser, DHCPV6S_ODL_DEF, root_obj), 0);
 
     handle_events();
     return 0;
@@ -120,16 +131,43 @@ int test_teardown(UNUSED void** state) {
     return 0;
 }
 
-void test_can_start_plugin(UNUSED void** state) {
+void test_update_pool_from_dm(UNUSED void** state) {
+    amxd_trans_t trans;
+
     assert_int_equal(_dhcp6_main(0, &dm, &parser), 0);
 
-    assert_non_null(dhcp6_get_parser());
-    assert_ptr_equal(dhcp6_get_parser(), &parser);
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DHCPv6.Server.Pool.");
+    amxd_trans_add_inst(&trans, 0, "dummypool");
+    amxd_trans_set_value(cstring_t, &trans, "Interface", "IP.Interface.3.");
+    amxd_trans_set_value(bool, &trans, "Enable", true);
+    assert_int_equal(amxd_trans_apply(&trans, &dm), amxd_status_ok);
+    handle_events();
 
-    assert_non_null(dhcp6_get_config());
-    assert_ptr_equal(dhcp6_get_config(), &parser.config);
-}
+    amxd_trans_clean(&trans);
+    amxd_trans_init(&trans);
 
-void test_can_stop_plugin(UNUSED void** state) {
+    amxd_trans_select_pathf(&trans, "DHCPv6.Server.Pool.dummypool");
+    amxd_trans_set_value(cstring_t, &trans, "Interface", "IP.Interface.4.");
+    assert_int_equal(amxd_trans_apply(&trans, &dm), amxd_status_ok);
+    handle_events();
+
+    amxd_trans_clean(&trans);
+    amxd_trans_init(&trans);
+
+    amxd_trans_select_pathf(&trans, "DHCPv6.Server.Pool.dummypool");
+    amxd_trans_set_value(bool, &trans, "Enable", false);
+    assert_int_equal(amxd_trans_apply(&trans, &dm), amxd_status_ok);
+    handle_events();
+
+    amxd_trans_clean(&trans);
+    amxd_trans_init(&trans);
+
+    amxd_trans_select_pathf(&trans, "DHCPv6.Server.Pool.");
+    amxd_trans_del_inst(&trans, 0, "dummypool");
+    assert_int_equal(amxd_trans_apply(&trans, &dm), amxd_status_ok);
+    handle_events();
+
     assert_int_equal(_dhcp6_main(1, &dm, &parser), 0);
+    amxd_trans_clean(&trans);
 }

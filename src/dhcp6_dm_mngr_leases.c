@@ -61,6 +61,12 @@
 ****************************************************************************/
 #include <stdlib.h>
 #include <string.h>
+#include <errno.h>
+#include <stdint.h>
+#include <limits.h>
+
+#include <amxc/amxc.h>
+#include <v4v6option.h>
 
 #include "dhcp6_dm_mngr.h"
 #include "dm_dhcp6.h"
@@ -77,26 +83,22 @@
  * @param client The client to add the lease to.
  */
 static void dm_add_lease(amxc_var_t* lease,
-                         amxd_object_t* client) {
+                         amxd_trans_t* trans) {
     amxc_string_t prefix_str;
-    amxd_trans_t trans;
     const char* ipv6 = NULL;
     bool prefix = false;
-    uint32_t prefix_len;
-    amxc_ts_t* validt = NULL;
-    amxc_ts_t* preferredt = NULL;
+    uint32_t prefix_len = 0;
+    const amxc_ts_t* validt = NULL;
+    const amxc_ts_t* preferredt = NULL;
 
     amxc_string_init(&prefix_str, 0);
-    amxd_trans_init(&trans);
-    amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
 
     when_null_trace(lease, exit, ERROR, "no lease given to add.");
-    when_null_trace(client, exit, ERROR, "No client given to add the lease to.");
 
     ipv6 = GETP_CHAR(lease, "address");
     prefix_len = GET_UINT32(lease, "prefix-length");
-    validt = amxc_var_dyncast(amxc_ts_t, GET_ARG(lease, "valid-lifetime"));
-    preferredt = amxc_var_dyncast(amxc_ts_t, GET_ARG(lease, "preferred-lifetime"));
+    validt = amxc_var_constcast(amxc_ts_t, GET_ARG(lease, "valid-lifetime"));
+    preferredt = amxc_var_constcast(amxc_ts_t, GET_ARG(lease, "preferred-lifetime"));
 
     prefix = (prefix_len > 0 && prefix_len < 128);
 
@@ -107,20 +109,69 @@ static void dm_add_lease(amxc_var_t* lease,
         ipv6 = GETP_CHAR(lease, "address");
     }
 
-    amxd_trans_select_object(&trans, client);
-    amxd_trans_select_pathf(&trans, prefix ? ".IPv6Prefix." : ".IPv6Address.");
-    amxd_trans_add_inst(&trans, 0, NULL);
-    amxd_trans_set_value(cstring_t, &trans, prefix ? "Prefix" : "IPAddress", ipv6);
+    amxd_trans_select_pathf(trans, prefix ? ".IPv6Prefix." : ".IPv6Address.");
+    amxd_trans_add_inst(trans, 0, NULL);
+    amxd_trans_set_value(cstring_t, trans, prefix ? "Prefix" : "IPAddress", ipv6);
 
-    amxd_trans_set_value(amxc_ts_t, &trans, "PreferredLifetime", preferredt);
-    amxd_trans_set_value(amxc_ts_t, &trans, "ValidLifetime", validt);
-    amxd_trans_apply(&trans, dhcp6_get_dm());
+    amxd_trans_set_value(amxc_ts_t, trans, "PreferredLifetime", (amxc_ts_t*) preferredt);
+    amxd_trans_set_value(amxc_ts_t, trans, "ValidLifetime", (amxc_ts_t*) validt);
+    amxd_trans_select_pathf(trans, ".^.^"); // return back to previous path for next user of "trans"
 
 exit:
-    free(validt);
-    free(preferredt);
-    amxd_trans_clean(&trans);
     amxc_string_clean(&prefix_str);
+    return;
+}
+
+static void add_option_instances(amxc_var_t* options, amxd_trans_t* trans) {
+    when_null(options, exit);
+
+    amxd_trans_select_pathf(trans, ".Option.");
+
+    amxc_var_for_each(option, options) {
+        const char* key = amxc_var_key(option);
+        long int tmp = strtol(key, NULL, 10);
+        uint16_t tag = 0;
+
+        if((errno == ERANGE) ||
+           (tmp < 0) ||
+           (tmp > USHRT_MAX)) {
+            SAH_TRACEZ_ERROR(ME, "Failed to convert '%s' to dhcpv6 option number", key);
+            continue;
+        }
+
+        tag = (uint16_t) tmp;
+
+        if(tag == 39) {
+            amxc_var_t hex;
+            amxc_var_t src;
+            bool rv = false;
+
+            amxc_var_init(&hex);
+            amxc_var_init(&src);
+
+            amxc_var_set_type(&src, AMXC_VAR_ID_HTABLE);
+            amxc_var_add_key(cstring_t, &src, "Flag", "0");
+            amxc_var_add_key(cstring_t, &src, "Domains", GET_CHAR(option, NULL));
+            rv = dhcpoption_v6_option_to_hex(tag, &hex, &src);
+            if(!rv) {
+                SAH_TRACEZ_ERROR(ME, "Failed to convert '%s' to hex", GET_CHAR(option, NULL));
+                amxc_var_clean(&hex);
+                amxc_var_clean(&src);
+                break;
+            }
+
+            amxd_trans_add_inst(trans, 0, NULL);
+            amxd_trans_set_value(uint16_t, trans, "Tag", tag);
+            amxd_trans_set_value(cstring_t, trans, "Value", GET_CHAR(&hex, NULL));
+            amxd_trans_select_pathf(trans, ".^");
+
+            amxc_var_clean(&hex);
+            amxc_var_clean(&src);
+        }
+    }
+
+    amxd_trans_select_pathf(trans, ".^"); // return to previous path for next user of 'trans'
+exit:
     return;
 }
 
@@ -133,14 +184,10 @@ exit:
  */
 static void dm_add_client(amxc_var_t* client, amxd_object_t* pool) {
     amxd_trans_t trans;
-    amxc_llist_t cli_inst;
-    amxd_object_t* client_obj = NULL;
     amxc_var_t* leases = NULL;
-    const char* path = NULL;
     const char* duid = NULL;
     int retval = 0;
 
-    amxc_llist_init(&cli_inst);
     amxd_trans_init(&trans);
     amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
 
@@ -155,18 +202,10 @@ static void dm_add_client(amxc_var_t* client, amxd_object_t* pool) {
     amxd_trans_add_inst(&trans, 0, NULL);
     amxd_trans_set_value(cstring_t, &trans, "DUID", duid);
 
-    retval = amxd_trans_apply(&trans, dhcp6_get_dm());
-    when_failed_trace(retval, exit, ERROR, "Unable to add client instance with duid %s and this return value %d.", duid, retval);
-
-    amxd_object_resolve_pathf(pool, &cli_inst, ".Client.[DUID=='%s'].", duid);
-    when_false_trace(amxc_llist_size(&cli_inst) == 1, exit, ERROR, "Unable to get back client.");
-    path = GET_FIRST_STRING_LIST(&cli_inst);
-    client_obj = amxd_dm_findf(dhcp6_get_dm(), "%s", path);
-
     leases = GET_ARG(client, "ipv6-addr");
     if(leases != NULL) {
         amxc_var_for_each(lease, leases) {
-            dm_add_lease(lease, client_obj);
+            dm_add_lease(lease, &trans);
         }
     } else {
         SAH_TRACE_INFO("No ipv6 address given.");
@@ -175,14 +214,18 @@ static void dm_add_client(amxc_var_t* client, amxd_object_t* pool) {
     leases = GET_ARG(client, "ipv6-prefix");
     if(leases != NULL) {
         amxc_var_for_each(lease, leases) {
-            dm_add_lease(lease, client_obj);
+            dm_add_lease(lease, &trans);
         }
     } else {
         SAH_TRACE_INFO("No ipv6 prefix given.");
     }
 
+    add_option_instances(GET_ARG(client, "options"), &trans);
+
+    retval = amxd_trans_apply(&trans, dhcp6_get_dm());
+    when_failed_trace(retval, exit, ERROR, "Unable to add client instance with duid %s and this return value %d.", duid, retval);
+
 exit:
-    amxc_llist_clean(&cli_inst, amxc_string_list_it_free);
     amxd_trans_clean(&trans);
     return;
 }

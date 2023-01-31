@@ -87,15 +87,12 @@
 void firewall_open_dhcp_port(amxd_object_t* pool) {
     amxc_var_t args;
     amxc_var_t ret;
-    amxc_var_t* tmp = NULL;
-    amxc_string_t interface_path;
     amxd_status_t status = amxd_status_unknown_error;
     server_info_t* info = NULL;
     char* controller = NULL;
 
     amxc_var_init(&args);
     amxc_var_init(&ret);
-    amxc_string_init(&interface_path, 0);
 
     when_null_trace(pool, exit, ERROR, "No pool object given for the firewall controller");
     when_null_trace(pool->priv, exit, ERROR, "Unable to get pool private data");
@@ -103,14 +100,11 @@ void firewall_open_dhcp_port(amxd_object_t* pool) {
     info = (server_info_t*) pool->priv;
     when_str_empty_trace(info->intf_path, exit, ERROR, "Unable to get pool interface");
 
-    amxc_string_setf(&interface_path, "Device.%s", info->intf_path);
-
     amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(cstring_t, &args, "id", info->fw_alias);
     amxc_var_add_key(uint32_t, &args, "destination_port", DHCP6_SERVER_PORT);
     amxc_var_add_key(bool, &args, "enable", true);
-    tmp = amxc_var_add_new_key(&args, "interface");
-    amxc_var_push(cstring_t, tmp, amxc_string_take_buffer(&interface_path));
+    amxc_var_add_key(cstring_t, &args, "interface", info->intf_path);
     amxc_var_add_key(uint32_t, &args, "ipversion", 6);
     amxc_var_add_key(cstring_t, &args, "protocol", "UDP"); // Only UDP
 
@@ -125,7 +119,6 @@ void firewall_open_dhcp_port(amxd_object_t* pool) {
 exit:
     amxc_var_clean(&args);
     amxc_var_clean(&ret);
-    amxc_string_clean(&interface_path);
     free(controller);
     return;
 }

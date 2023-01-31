@@ -97,3 +97,26 @@ void resolver_add_all_functions(amxo_parser_t* parser) {
     assert_int_equal(amxo_resolver_ftab_add(parser, "is_valid_ipv6",
                                             AMXO_FUNC(_is_valid_ipv6)), 0);
 }
+
+int __wrap_amxb_call(UNUSED amxb_bus_ctx_t* const bus_ctx,
+                     UNUSED const char* object,
+                     UNUSED const char* method,
+                     UNUSED amxc_var_t* args,
+                     UNUSED amxc_var_t* ret,
+                     UNUSED int timeout) {
+    return 0;
+}
+
+int __wrap_amxm_execute_function(UNUSED const char* const shared_object_name,
+                                 UNUSED const char* const module_name,
+                                 UNUSED const char* const func_name,
+                                 UNUSED amxc_var_t* args,
+                                 UNUSED amxc_var_t* ret) {
+    return 0;
+}
+
+int __wrap_amxm_so_open(UNUSED amxm_shared_object_t** so,
+                        UNUSED const char* shared_object_name,
+                        UNUSED const char* const path_to_so) {
+    return 0;
+}

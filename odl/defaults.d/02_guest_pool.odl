@@ -11,7 +11,7 @@
             object 'Pool' {
                 instance add('guest') {
                     parameter 'Enable' = true;
-                    parameter 'Interface' = "IP.Interface.4.";
+                    parameter 'Interface' = "Device.Logical.Interface.3.";
                 }
             }
         }

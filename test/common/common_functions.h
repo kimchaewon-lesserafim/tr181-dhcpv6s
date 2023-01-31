@@ -75,5 +75,27 @@
 void handle_events(void);
 void resolver_add_all_functions(amxo_parser_t* parser);
 
+int __wrap_amxb_call(amxb_bus_ctx_t* const bus_ctx,
+                     const char* object,
+                     const char* method,
+                     amxc_var_t* args,
+                     amxc_var_t* ret,
+                     int timeout);
+
+int __wrap_amxm_execute_function(const char* const shared_object_name,
+                                 const char* const module_name,
+                                 const char* const func_name,
+                                 amxc_var_t* args,
+                                 amxc_var_t* ret);
+
+int __wrap_amxm_so_open(amxm_shared_object_t** so,
+                        const char* shared_object_name,
+                        const char* const path_to_so);
+
+int __wrap_amxb_get(amxb_bus_ctx_t* const bus_ctx,
+                    const char* object,
+                    int32_t depth,
+                    amxc_var_t* ret,
+                    int timeout);
 
 #endif // __COMMON_FUNCTIONS_H__

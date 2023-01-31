@@ -128,9 +128,12 @@ void odhcpd_get_leases(UNUSED amxp_timer_t* local_timer,
             bool prefix = GET_ARG(lease, "ipv6-addr") == NULL;
             amxc_var_t* client = NULL;
             amxc_var_t* ip_addr_list = NULL;
+            amxc_var_t* options = NULL;
 
             client = amxc_var_add_key(amxc_htable_t, params, GET_CHAR(lease, "duid"), NULL);
             when_null_trace(client, exit_lease_build, ERROR, "Unable to add %s key to return data.", GET_CHAR(lease, "duid"));
+            options = amxc_var_add_key(amxc_htable_t, client, "options", NULL);
+            amxc_var_add_key(cstring_t, options, "39", GET_CHAR(lease, "hostname"));
             ip_addr_list = amxc_var_add_key(amxc_llist_t, client, prefix ? "ipv6-prefix" : "ipv6-addr", NULL);
             when_null_trace(ip_addr_list, exit_lease_build, ERROR, "Unable to add ipv6-addr key to return data.");
 

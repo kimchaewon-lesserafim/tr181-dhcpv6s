@@ -1,12 +1,12 @@
 PKG_CONFIG_LIBDIR := /usr/lib/pkgconfig:/lib/pkgconfig:/usr/lib/x86_64-linux-gnu/pkgconfig:$(PKG_CONFIG_LIBDIR)
 MACHINE = $(shell $(CC) -dumpmachine)
-SUBDIRS := $(wildcard dhcpv6s-manager_*)
+SUBDIRS := $(wildcard dhcp6s_*)
 OBJDIR = ../output/$(MACHINE)/coverage
 COVERREPORT = report
 
 run: $(OBJDIR)/
 	@for dir in $(SUBDIRS); do make -C $$dir $@  || exit -1; done
-	@rm -rf $(OBJDIR)/test_* $(OBJDIR)/dummy* $(OBJDIR)/common_functions* $(OBJDIR)/mock*
+	@rm -rf $(OBJDIR)/test_* $(OBJDIR)/dummy* $(OBJDIR)/common* $(OBJDIR)/mock*
 
 clean:
 	rm -rf $(OBJDIR)

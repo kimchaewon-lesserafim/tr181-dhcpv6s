@@ -32,7 +32,7 @@ else
 	CFLAGS += -Wstrict-prototypes -Wold-style-definition -Wnested-externs -std=gnu11
 endif
 
-LDFLAGS += $(STAGING_LIBDIR) -shared -fPIC -lamxc -lamxd -lamxb -lamxo -lamxm -lsahtrace -lnetmodel
+LDFLAGS += $(STAGING_LIBDIR) -shared -fPIC -lamxc -lamxd -lamxb -lamxo -lamxm -lsahtrace -lnetmodel -ldhcpoptions
 
 CFLAGS += -DSAHTRACES_ENABLED -DSAHTRACES_LEVEL=500
 

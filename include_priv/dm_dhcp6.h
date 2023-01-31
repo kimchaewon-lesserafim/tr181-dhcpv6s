@@ -86,6 +86,11 @@ extern "C" {
 
 #define ME "dhcpv6s"
 
+#define FREE(X) do { \
+        free(X); \
+        X = NULL; \
+} while(0);
+
 void _dhcpv6s_pool_added(const char* const event_name,
                          const amxc_var_t* const event_data,
                          void* const priv);
@@ -97,6 +102,18 @@ void _dhcpv6s_enable_changed(const char* const event_name,
 void _dhcpv6s_interface_changed(const char* const event_name,
                                 const amxc_var_t* const event_data,
                                 void* const priv);
+
+void _dhcps_client_option_hostname_added(const char* const event_name,
+                                         const amxc_var_t* const event_data,
+                                         void* const priv);
+
+void _dhcps_client_option_hostname_ipaddress_changed(const char* const event_name,
+                                                     const amxc_var_t* const event_data,
+                                                     void* const priv);
+
+void _dhcps_client_option_hostname_active_changed(const char* const event_name,
+                                                  const amxc_var_t* const data,
+                                                  void* const priv);
 
 amxd_status_t _dhcp6_remove_pool(amxd_object_t* object,
                                  amxd_param_t* param,
@@ -118,6 +135,13 @@ amxd_status_t _check_interface_is_empty_or_exist(amxd_object_t* object,
                                                  const amxc_var_t* const args,
                                                  amxc_var_t* const retval,
                                                  void* priv);
+
+amxd_status_t _dhcps_client_option_destroy(amxd_object_t* object,
+                                           amxd_param_t* param,
+                                           amxd_action_t reason,
+                                           const amxc_var_t* const args,
+                                           amxc_var_t* const retval,
+                                           void* priv);
 
 #ifdef __cplusplus
 }

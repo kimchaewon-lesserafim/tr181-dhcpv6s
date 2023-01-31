@@ -99,7 +99,6 @@
              */
             %persistent string Interface = "" {
                 on action validate call check_maximum_length 256;
-                on action validate call check_interface_is_empty_or_exist;
             }
 
             /**
@@ -427,6 +426,8 @@
                  * @version 1.0
                  */
                 %read-only object Option[] {
+                    on action destroy call dhcps_client_option_destroy;
+
                     /**
                      * Number of entries in the Option table
                      *
@@ -439,11 +440,8 @@
                      * Option tag as defined in RFC2132
                      *
                      * @version 1.0
-                     * type: unsignedInt[0:65535]
                      */
-                    %read-only uint32 Tag {
-                        on action validate call check_maximum 65535;
-                    }
+                    %read-only uint16 Tag;
 
                     /**
                      * Hexbinary coded option value
@@ -497,11 +495,8 @@
                  * Tag for the option as defined in RFC2132
                  *
                  * @version 1.0
-                 * type: unsignedInt[0:65535]
                  */
-                %persistent uint32 Tag {
-                    on action validate call check_maximum 65535;
-                }
+                %persistent uint16 Tag;
 
                 /**
                  * Hexbinary encoded option value
@@ -543,4 +538,16 @@
     on event "dm:object-changed" call dhcpv6s_interface_changed
         filter 'path matches "DHCPv6\.Server\.Pool\.[0-9]+\.$" and
             contains("parameters.Interface")';
+
+    on event "dm:instance-added" call dhcps_client_option_hostname_added
+        filter 'path matches "^DHCPv6\.Server\.Pool\.[0-9]+\.Client\.[0-9]+\.Option\.$"
+                && parameters.Tag == 39';
+
+    on event "dm:object-changed" call dhcps_client_option_hostname_ipaddress_changed
+        filter 'path matches "^DHCPv6\.Server\.Pool\.[0-9]+\.Client\.[0-9]+\.IPv6Address\.[0-9]+\.$" and
+            contains("parameters.IPAddress")';
+
+    on event "dm:object-changed" call dhcps_client_option_hostname_active_changed
+        filter 'path matches "^DHCPv6\.Server\.Pool\.[0-9]+\.Client\.[0-9]+\.$" and
+            contains("parameters.Active")';
 }

@@ -11,7 +11,7 @@
             object 'Pool' {
                 instance add('lan') {
                     parameter 'Enable' = true;
-                    parameter 'Interface' = "IP.Interface.3.";
+                    parameter 'Interface' = "Device.Logical.Interface.2.";
                 }
             }
         }

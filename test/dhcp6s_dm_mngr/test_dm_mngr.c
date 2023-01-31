@@ -80,50 +80,13 @@
 #include "dhcp6_dm_mngr.h"
 #include "dhcp6_server_info.h"
 #include "test_dm_mngr.h"
+#include "common_functions.h"
 
 #define DHCPV6S_DUMMY_CONFIG "./dummy_config.odl"
 #define DHCPV6S_ODL_DEF "../../odl/dhcpv6s-manager_definition.odl"
 
 static amxd_dm_t dm;
 static amxo_parser_t parser;
-
-int __wrap_amxm_so_open(amxm_shared_object_t** so,
-                        const char* shared_object_name,
-                        const char* const path_to_so);
-
-int __wrap_amxm_execute_function(const char* const shared_object_name,
-                                 const char* const module_name,
-                                 const char* const func_name,
-                                 amxc_var_t* args,
-                                 amxc_var_t* ret);
-
-int __wrap_amxb_get(amxb_bus_ctx_t* const bus_ctx,
-                    const char* object,
-                    int32_t depth,
-                    amxc_var_t* ret,
-                    int timeout);
-
-int __wrap_amxb_call(amxb_bus_ctx_t* const bus_ctx,
-                     const char* object,
-                     const char* method,
-                     amxc_var_t* args,
-                     amxc_var_t* ret,
-                     int timeout);
-
-int __wrap_amxm_so_open(UNUSED amxm_shared_object_t** so,
-                        UNUSED const char* shared_object_name,
-                        UNUSED const char* const path_to_so) {
-    function_called();
-    return 0;
-}
-
-int __wrap_amxm_execute_function(UNUSED const char* const shared_object_name,
-                                 UNUSED const char* const module_name,
-                                 UNUSED const char* const func_name,
-                                 UNUSED amxc_var_t* args,
-                                 UNUSED amxc_var_t* ret) {
-    return 0;
-}
 
 int __wrap_amxb_get(UNUSED amxb_bus_ctx_t* const bus_ctx,
                     UNUSED const char* object,
@@ -143,16 +106,6 @@ int __wrap_amxb_get(UNUSED amxb_bus_ctx_t* const bus_ctx,
     amxc_var_clean(&values);
     amxc_var_clean(&obj_ht);
     return AMXB_STATUS_OK;
-}
-
-int __wrap_amxb_call(UNUSED amxb_bus_ctx_t* const bus_ctx,
-                     UNUSED const char* object,
-                     UNUSED const char* method,
-                     UNUSED amxc_var_t* args,
-                     UNUSED amxc_var_t* ret,
-                     UNUSED int timeout) {
-    function_called();
-    return 0;
 }
 
 static void dm_calculate_time(amxc_ts_t* time, int32_t seconds) {
@@ -206,11 +159,6 @@ static void dummy_update_lease(amxc_var_t* leases, const char* address, int32_t 
     }
 }
 
-static void handle_events(void) {
-    while(amxp_signal_read() == 0) {
-    }
-}
-
 int test_setup(UNUSED void** state) {
     amxd_object_t* root_obj = NULL;
 
@@ -236,11 +184,6 @@ int test_teardown(UNUSED void** state) {
 }
 
 void test_amxm_open(UNUSED void** state) {
-    //amxm_so_open should be called Three times
-    expect_function_call(__wrap_amxm_so_open);
-    expect_function_call(__wrap_amxm_so_open);
-    expect_function_call(__wrap_amxm_so_open);
-
     assert_int_equal(_dhcp6_main(0, &dm, &parser), 0);
 }
 

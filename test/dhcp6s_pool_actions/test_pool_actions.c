@@ -85,43 +85,6 @@
 static amxd_dm_t dm;
 static amxo_parser_t parser;
 
-int __wrap_amxm_execute_function(const char* const shared_object_name,
-                                 const char* const module_name,
-                                 const char* const func_name,
-                                 amxc_var_t* args,
-                                 amxc_var_t* ret);
-
-int __wrap_amxm_so_open(amxm_shared_object_t** so,
-                        const char* shared_object_name,
-                        const char* const path_to_so);
-
-int __wrap_amxb_get(amxb_bus_ctx_t* const bus_ctx,
-                    const char* object,
-                    int32_t depth,
-                    amxc_var_t* ret,
-                    int timeout);
-
-int __wrap_amxb_call(amxb_bus_ctx_t* const bus_ctx,
-                     const char* object,
-                     const char* method,
-                     amxc_var_t* args,
-                     amxc_var_t* ret,
-                     int timeout);
-
-int __wrap_amxm_execute_function(UNUSED const char* const shared_object_name,
-                                 UNUSED const char* const module_name,
-                                 UNUSED const char* const func_name,
-                                 UNUSED amxc_var_t* args,
-                                 UNUSED amxc_var_t* ret) {
-    return 0;
-}
-
-int __wrap_amxm_so_open(UNUSED amxm_shared_object_t** so,
-                        UNUSED const char* shared_object_name,
-                        UNUSED const char* const path_to_so) {
-    return 0;
-}
-
 int __wrap_amxb_get(UNUSED amxb_bus_ctx_t* const bus_ctx,
                     UNUSED const char* object,
                     UNUSED int32_t depth,
@@ -140,15 +103,6 @@ int __wrap_amxb_get(UNUSED amxb_bus_ctx_t* const bus_ctx,
     amxc_var_clean(&values);
     amxc_var_clean(&obj_ht);
     return AMXB_STATUS_OK;
-}
-
-int __wrap_amxb_call(UNUSED amxb_bus_ctx_t* const bus_ctx,
-                     UNUSED const char* object,
-                     UNUSED const char* method,
-                     UNUSED amxc_var_t* args,
-                     UNUSED amxc_var_t* ret,
-                     UNUSED int timeout) {
-    return 0;
 }
 
 int test_setup(UNUSED void** state) {

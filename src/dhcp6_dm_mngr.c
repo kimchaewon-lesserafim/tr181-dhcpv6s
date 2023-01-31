@@ -59,7 +59,6 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
-
 #include "dhcp6_dm_mngr.h"
 #include "dm_dhcp6.h"
 #include "dhcp6_server_info.h"
@@ -91,9 +90,9 @@ static int load_list_controller(const char* path, const char* controller_list_na
     amxc_var_convert(&lcontrollers, controllers, AMXC_VAR_ID_LIST);
     amxc_var_for_each(controller, &lcontrollers) {
         amxc_string_t mod_path;
+        const char* name = GET_CHAR(controller, NULL);
 
         amxc_string_init(&mod_path, 0);
-        const char* name = GET_CHAR(controller, NULL);
         amxc_string_setf(&mod_path, "%s%s.so", path, name);
         amxc_string_resolve_var(&mod_path, &parser->config);
         retval = amxm_so_open(&so, name, amxc_string_get(&mod_path, 0));

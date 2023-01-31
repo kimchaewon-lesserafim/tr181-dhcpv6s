@@ -11,7 +11,7 @@
             object 'Pool' {
                 instance add('lcm') {
                     parameter 'Enable' = false;
-                    parameter 'Interface' = "IP.Interface.5.";
+                    parameter 'Interface' = "Device.IP.Interface.5.";
                 }
             }
         }

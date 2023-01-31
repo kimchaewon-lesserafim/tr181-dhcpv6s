@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2023 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -59,15 +59,19 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
+#include <stdarg.h>
+#include <setjmp.h>
+#include <stddef.h>
+#include <cmocka.h>
 
-#ifndef __TEST_START_STOP_H__
-#define __TEST_START_STOP_H__
+#include "test_host.h"
 
-int test_setup(void** state);
-int test_teardown(void** state);
-
-void test_can_start_plugin(void** state);
-void test_can_stop_plugin(void** state);
-void test_fails_to_start_when_no_dnsmasq_available(void** state);
-
-#endif // __TEST_START_STOP_H__
+int main(void) {
+    const struct CMUnitTest tests[] = {
+        cmocka_unit_test(test_add_option_39_client_fqdn),
+        cmocka_unit_test(test_add_option_39_ipaddress_changes),
+        cmocka_unit_test(test_add_option_39_active_changes),
+        cmocka_unit_test(test_remove_option_39_client_fqdn),
+    };
+    return cmocka_run_group_tests(tests, test_host_setup, test_host_teardown);
+}
