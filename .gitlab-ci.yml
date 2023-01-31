@@ -1,5 +1,5 @@
 variables:
-  BUILD_DEPS: libamxc libamxj libamxd libamxp libamxb libamxo libamxm sah-lib-sahtrace-dev libnetmodel
+  BUILD_DEPS: libamxc libamxj libamxd libamxp libamxb libamxo libamxm sah-lib-sahtrace-dev libnetmodel libdhcpoptions
   BUILD_TARGET: dhcpv6s-manager
   COMPONENT_EXTRA_TOOLS: "amxo-cg amxo-xml-to"
 
