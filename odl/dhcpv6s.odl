@@ -12,7 +12,7 @@ import "dhcpv6s-manager.so" as "dhcpv6s-manager";
 import "mod-dmext.so";
 
 include "${definition_file}";
-include "mod_pcm_svc.odl";
+#include "mod_pcm_svc.odl";
 #include "mod_sahtrace.odl";
 
 %define {
