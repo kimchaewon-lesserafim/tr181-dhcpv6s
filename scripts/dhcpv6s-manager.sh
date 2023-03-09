@@ -1,6 +1,6 @@
 #!/bin/sh
 [ -f /etc/environment ] && source /etc/environment
-ulimit -c ${ULIMIT_CONFIGURATION:0}
+ulimit -c ${ULIMIT_CONFIGURATION:-0}
 name_s="dhcpv6s-manager"
 name_c="tr181-dhcpv6client"
 #client and manager share the smae pidfile. only one should be started at once
