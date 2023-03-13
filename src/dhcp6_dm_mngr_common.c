@@ -105,7 +105,7 @@ exit:
  */
 uint32_t dm_mngr_pool_interface_matches(const char* interface) {
     uint32_t result = 1;
-    amxd_object_t* pools = amxd_dm_findf(dhcp6_get_dm(), "DHCPv6.Server.Pool.");
+    amxd_object_t* pools = amxd_dm_findf(dhcp6_get_dm(), "DHCPv6Server.Pool.");
     amxc_llist_t matches;
 
     amxc_llist_init(&matches);

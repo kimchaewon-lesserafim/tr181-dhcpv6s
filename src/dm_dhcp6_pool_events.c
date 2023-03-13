@@ -163,3 +163,10 @@ void _dhcpv6s_pool_added(UNUSED const char* const event_name,
 exit:
     return;
 }
+
+// Debugging - print events - activate in odl
+void _print_event(UNUSED const char* const sig_name,
+                  const amxc_var_t* const data,
+                  UNUSED void* const priv) {
+    amxc_var_log(data);
+}

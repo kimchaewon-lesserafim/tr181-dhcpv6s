@@ -1,27 +1,18 @@
 %config {
-    name = "tr181-dhcpv6";
-    name_c = "tr181-dhcpv6client";
-    name_s = "dhcpv6s-manager";
+    name = "dhcpv6s-manager";
+    storage-type = "odl";
+    storage-path = "${rw_data_path}/${name}";
 
     import-dirs = [
        ".",
         "${prefix}${plugin-dir}/modules",
         "${prefix}/usr/local/lib/amx/modules",
-        "${prefix}/usr/lib/amx/${name_s}",
-        "${prefix}/usr/lib/amx/${name_s}/modules",
-        "${prefix}/usr/lib/amx/${name_c}",
-        "${prefix}/usr/lib/amx/${name_c}/modules"
-    ];
-    include-dirs = [
-        ".",
-        "${prefix}${cfg-dir}/${name}",
-        "${prefix}${cfg-dir}/${name_c}",
-        "${prefix}${cfg-dir}/${name_s}",
-        "${prefix}${cfg-dir}/modules"
+        "${prefix}/usr/lib/amx/${name}",
+        "${prefix}/usr/lib/amx/${name}/modules"
     ];
 
     // persistent storage location
-    storage-path = "${rw_data_path}/${name}";
+    import-dbg = false;
     odl = {
         load-dm-events = true,
         dm-load = true,
@@ -37,28 +28,38 @@
         level = 200
     };
     trace-zones = {
-        "dmmngr" = 200,
-        "dm" = 200,
-        "main" = 200,
-        "firewall" = 200,
-        "odhcpd" = 200,
-        "dhcpv6c" = 200,
-        "m-dhcp6c" = 200
+        "dhcpv6s" = 200,
+        "dhcpv6s_uci" = 200,
+        "ubus_uci" = 200,
+        "fwl" = 200
     };
 
-    define-behavior = {
-        existing-object = "update"
+    %global mod-path = "/usr/lib/amx/${name}/modules";
+
+    %global pcm_svc_config = {
+        "Objects" = "DHCPv6Server"
     };
 
-    populate-behavior = {
-        duplicate-instance = "update"
-    };
+    definition_file = "dhcpv6s-manager_definition.odl";
+
 }
 
 requires "IP.Interface.";
 requires "NetModel.";
 requires "Firewall.";
 
-// If installed add DHCPv6 client
-#include "dhcpv6c.odl";
-include "dhcpv6s.odl";
+import "${name}.so" as "${name}";
+import "mod-dmext.so";
+
+include "${definition_file}";
+#include "mod_pcm_svc.odl";
+#include "mod_sahtrace.odl";
+
+%define {
+    entry-point dhcpv6s-manager.dhcp6_main;
+}
+
+%populate {
+    //on event "*" call print_event;
+}
+

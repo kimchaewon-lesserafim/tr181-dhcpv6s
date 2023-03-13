@@ -134,7 +134,7 @@ int test_host_setup(UNUSED void** state) {
         "    }"
         "}"
         "%populate {"
-        "    object DHCPv6.Server.Pool {"
+        "    object DHCPv6Server.Pool {"
         "        instance add(\"lan\") {"
         "            parameter Interface = \"Device.IP.Interface.3.\";"
         "            object Client {"
@@ -210,7 +210,7 @@ void test_add_option_39_client_fqdn(UNUSED void** state) {
 
     amxd_trans_init(&trans);
     amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
-    amxd_trans_select_pathf(&trans, "DHCPv6.Server.Pool.lan.Client.client-1.Option.");
+    amxd_trans_select_pathf(&trans, "DHCPv6Server.Pool.lan.Client.client-1.Option.");
     amxd_trans_add_inst(&trans, 0, "option-39");
     amxd_trans_set_value(uint8_t, &trans, "Tag", 39);
     amxd_trans_set_value(cstring_t, &trans, "Value", "0019626F7269732D5468696E6B5061642D31332D326E642D47656E03636F6D00"); // boris-ThinkPad-13-2nd-Gen.com -> ".com" so that we are sure only the hostname of the fqdn is used
@@ -239,7 +239,7 @@ void test_add_option_39_ipaddress_changes(UNUSED void** state) {
 
     amxd_trans_init(&trans);
     amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
-    amxd_trans_select_pathf(&trans, "DHCPv6.Server.Pool.lan.Client.client-1.IPv6Address.2.");
+    amxd_trans_select_pathf(&trans, "DHCPv6Server.Pool.lan.Client.client-1.IPv6Address.2.");
     amxd_trans_set_value(cstring_t, &trans, "IPAddress", "2001:db8::152");
     rv = amxd_trans_apply(&trans, &dm);
     assert_int_equal(rv, 0);
@@ -267,7 +267,7 @@ void test_add_option_39_active_changes(UNUSED void** state) {
 
     amxd_trans_init(&trans);
     amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
-    amxd_trans_select_pathf(&trans, "DHCPv6.Server.Pool.lan.Client.client-1.");
+    amxd_trans_select_pathf(&trans, "DHCPv6Server.Pool.lan.Client.client-1.");
     amxd_trans_set_value(bool, &trans, "Active", false);
     rv = amxd_trans_apply(&trans, &dm);
     assert_int_equal(rv, 0);
@@ -279,7 +279,7 @@ void test_add_option_39_active_changes(UNUSED void** state) {
 
     amxd_trans_init(&trans);
     amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
-    amxd_trans_select_pathf(&trans, "DHCPv6.Server.Pool.lan.Client.client-1.");
+    amxd_trans_select_pathf(&trans, "DHCPv6Server.Pool.lan.Client.client-1.");
     amxd_trans_set_value(bool, &trans, "Active", true);
     rv = amxd_trans_apply(&trans, &dm);
     assert_int_equal(rv, 0);
@@ -302,7 +302,7 @@ void test_remove_option_39_client_fqdn(UNUSED void** state) {
 
     amxd_trans_init(&trans);
     amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
-    amxd_trans_select_pathf(&trans, "DHCPv6.Server.Pool.lan.Client.client-1.Option.");
+    amxd_trans_select_pathf(&trans, "DHCPv6Server.Pool.lan.Client.client-1.Option.");
     amxd_trans_del_inst(&trans, 0, "option-39");
     expect_check(_RemoveHost, args, host_equal_check, &expected_args); // before transaction apply because it is implemented as action handler
     rv = amxd_trans_apply(&trans, &dm);

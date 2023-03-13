@@ -142,3 +142,7 @@ bool __wrap_netmodel_hasFlag(const char* intf,
 void __wrap_netmodel_closeQuery(netmodel_query_t* query) {
     free(query);
 }
+
+bool __wrap_netmodel_initialize(void) {
+    return true;
+}

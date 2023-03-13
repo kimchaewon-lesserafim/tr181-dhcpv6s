@@ -646,7 +646,7 @@ int dm_mngr_set_leases(UNUSED const char* function_name,
                        amxc_var_t* args,
                        UNUSED amxc_var_t* ret) {
     amxd_status_t status = amxd_status_unknown_error;
-    amxd_object_t* pools = amxd_dm_findf(dhcp6_get_dm(), "DHCPv6.Server.Pool.");
+    amxd_object_t* pools = amxd_dm_findf(dhcp6_get_dm(), "DHCPv6Server.Pool.");
     amxc_var_t client_htable;
 
     when_null_trace(args, exit, ERROR, "Unable to get the data from call.");

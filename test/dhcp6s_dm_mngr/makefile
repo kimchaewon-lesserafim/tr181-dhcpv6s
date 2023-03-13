@@ -8,7 +8,8 @@ WRAP_FUNC=-Wl,--wrap=
 MOCK_WRAP=amxm_so_open \
           amxm_execute_function \
           amxb_get \
-          amxb_call
+          amxb_call \
+          netmodel_initialize
 
 LDFLAGS += -g $(addprefix $(WRAP_FUNC),$(MOCK_WRAP))
 

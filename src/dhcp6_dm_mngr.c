@@ -78,7 +78,7 @@ static int load_list_controller(const char* path, const char* controller_list_na
     const amxc_var_t* controllers = NULL;
     amxm_shared_object_t* so = NULL;
     amxd_dm_t* dm = dhcp6_get_dm();
-    amxd_object_t* dhcp6s = amxd_dm_findf(dm, "DHCPv6.Server.");
+    amxd_object_t* dhcp6s = amxd_dm_findf(dm, "DHCPv6Server.");
     amxo_parser_t* parser = dhcp6_get_parser();
 
     when_null_trace(path, exit, ERROR, "No path given.");
@@ -143,8 +143,11 @@ int dhcp6s_dm_mngr_init(void) {
 
     amxm_module_add_function(mod, "set-leases", dm_mngr_set_leases);
 
+    when_false_trace(netmodel_initialize(), exit, ERROR, "Failed to init netmodel");
+
     retval = dm_mngr_load_controllers();
     when_failed_trace(retval, exit, ERROR, "Unable to load controllers.");
+
 exit:
     return retval;
 }

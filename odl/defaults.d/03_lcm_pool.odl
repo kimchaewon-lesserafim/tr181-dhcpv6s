@@ -6,13 +6,11 @@
  */
 
 %populate {
-    object 'DHCPv6' {
-        object 'Server' {
-            object 'Pool' {
-                instance add('lcm') {
-                    parameter 'Enable' = false;
-                    parameter 'Interface' = "Device.IP.Interface.5.";
-                }
+    object 'DHCPv6Server' {
+        object 'Pool' {
+            instance add('lcm') {
+                parameter 'Enable' = false;
+                parameter 'Interface' = "Device.IP.Interface.5.";
             }
         }
     }

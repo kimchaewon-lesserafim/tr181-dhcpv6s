@@ -1,5 +1,5 @@
 %define {
-    select DHCPv6.Server {
+    select DHCPv6Server {
         /**
          * DHCPv6.Server.Pool from TR-181 datamodel 2.12
          *
@@ -17,7 +17,7 @@
              * type: string
              */
             %protected %read-only string ConfigController = "mod-dhcpv6s-uci" {
-                on action validate call check_is_empty_or_in "DHCPv6.Server.SupportedConfigControllers";
+                on action validate call check_is_empty_or_in "DHCPv6Server.SupportedConfigControllers";
             }
 
             /**
@@ -28,7 +28,7 @@
              * type: string
              */
             %protected %read-only string ServerController = "mod-dhcpv6s-odhcpd" {
-                on action validate call check_is_empty_or_in "DHCPv6.Server.SupportedServerControllers";
+                on action validate call check_is_empty_or_in "DHCPv6Server.SupportedServerControllers";
             }
 
             /**
@@ -37,7 +37,7 @@
              * @version 1.0
              */
             %persistent %protected string FWController = "mod-fw-amx" {
-                on action validate call check_is_in "DHCPv6.Server.SupportedFWControllers";
+                on action validate call check_is_in "DHCPv6Server.SupportedFWControllers";
             }
 
 
@@ -529,25 +529,25 @@
 %populate {
 
     on event "dm:instance-added" call dhcpv6s_pool_added
-        filter 'path == "DHCPv6.Server.Pool."';
+        filter 'path == "DHCPv6Server.Pool."';
 
     on event "dm:object-changed" call dhcpv6s_enable_changed
-        filter 'path matches "DHCPv6\.Server\.Pool\.[0-9]+\.$" and
+        filter 'path matches "DHCPv6Server\.Pool\.[0-9]+\.$" and
             contains("parameters.Enable")';
 
     on event "dm:object-changed" call dhcpv6s_interface_changed
-        filter 'path matches "DHCPv6\.Server\.Pool\.[0-9]+\.$" and
+        filter 'path matches "DHCPv6Server\.Pool\.[0-9]+\.$" and
             contains("parameters.Interface")';
 
     on event "dm:instance-added" call dhcps_client_option_hostname_added
-        filter 'path matches "^DHCPv6\.Server\.Pool\.[0-9]+\.Client\.[0-9]+\.Option\.$"
+        filter 'path matches "^DHCPv6Server\.Pool\.[0-9]+\.Client\.[0-9]+\.Option\.$"
                 && parameters.Tag == 39';
 
     on event "dm:object-changed" call dhcps_client_option_hostname_ipaddress_changed
-        filter 'path matches "^DHCPv6\.Server\.Pool\.[0-9]+\.Client\.[0-9]+\.IPv6Address\.[0-9]+\.$" and
+        filter 'path matches "^DHCPv6Server\.Pool\.[0-9]+\.Client\.[0-9]+\.IPv6Address\.[0-9]+\.$" and
             contains("parameters.IPAddress")';
 
     on event "dm:object-changed" call dhcps_client_option_hostname_active_changed
-        filter 'path matches "^DHCPv6\.Server\.Pool\.[0-9]+\.Client\.[0-9]+\.$" and
+        filter 'path matches "^DHCPv6Server\.Pool\.[0-9]+\.Client\.[0-9]+\.$" and
             contains("parameters.Active")';
 }

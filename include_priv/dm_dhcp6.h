@@ -143,6 +143,10 @@ amxd_status_t _dhcps_client_option_destroy(amxd_object_t* object,
                                            amxc_var_t* const retval,
                                            void* priv);
 
+void _print_event(const char* const sig_name,
+                  const amxc_var_t* const data,
+                  void* const priv);
+
 #ifdef __cplusplus
 }
 #endif
