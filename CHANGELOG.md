@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.11.1 - 2023-04-20(13:12:39 +0000)
+
+### Fixes
+
+- service protocol should be integers
+
 ## Release v0.11.0 - 2023-03-13(15:56:19 +0000)
 
 ### Fixes
