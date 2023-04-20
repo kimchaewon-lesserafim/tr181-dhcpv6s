@@ -106,7 +106,7 @@ void firewall_open_dhcp_port(amxd_object_t* pool) {
     amxc_var_add_key(bool, &args, "enable", true);
     amxc_var_add_key(cstring_t, &args, "interface", info->intf_path);
     amxc_var_add_key(uint32_t, &args, "ipversion", 6);
-    amxc_var_add_key(cstring_t, &args, "protocol", "UDP"); // Only UDP
+    amxc_var_add_key(cstring_t, &args, "protocol", "17"); // Only UDP
 
     controller = amxd_object_get_value(cstring_t, pool, "FWController", NULL);
     when_null_trace(controller, exit, ERROR, "Cannot get controller from pool.");
