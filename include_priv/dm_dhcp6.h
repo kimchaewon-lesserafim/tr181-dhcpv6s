@@ -95,9 +95,9 @@ void _dhcpv6s_pool_added(const char* const event_name,
                          const amxc_var_t* const event_data,
                          void* const priv);
 
-void _dhcpv6s_enable_changed(const char* const event_name,
-                             const amxc_var_t* const event_data,
-                             void* const priv);
+void _dhcpv6s_pool_changed(const char* const event_name,
+                           const amxc_var_t* const event_data,
+                           void* const priv);
 
 void _dhcpv6s_interface_changed(const char* const event_name,
                                 const amxc_var_t* const event_data,

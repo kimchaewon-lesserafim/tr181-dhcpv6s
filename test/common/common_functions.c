@@ -84,8 +84,8 @@ void handle_events(void) {
 void resolver_add_all_functions(amxo_parser_t* parser) {
     assert_int_equal(amxo_resolver_ftab_add(parser, "dhcpv6s_pool_added",
                                             AMXO_FUNC(_dhcpv6s_pool_added)), 0);
-    assert_int_equal(amxo_resolver_ftab_add(parser, "dhcpv6s_enable_changed",
-                                            AMXO_FUNC(_dhcpv6s_enable_changed)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(parser, "dhcpv6s_pool_changed",
+                                            AMXO_FUNC(_dhcpv6s_pool_changed)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "dhcpv6s_interface_changed",
                                             AMXO_FUNC(_dhcpv6s_interface_changed)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "dhcp6_remove_pool",

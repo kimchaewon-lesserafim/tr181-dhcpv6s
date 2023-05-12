@@ -86,6 +86,9 @@ static void translate_tr181_to_uci(amxc_var_t* orig, amxc_var_t* dest) {
     amxc_var_add_key(cstring_t, dest, "dhcpv6", "server");
     amxc_var_add_key(bool, dest, "dns_service", 1);
 
+    amxc_var_add_key(bool, dest, "dhcpv6_na", GET_BOOL(orig, "IANAEnable"));
+    amxc_var_add_key(bool, dest, "dhcpv6_pd", GET_BOOL(orig, "IAPDEnable"));
+
     var = GET_ARG(orig, "dhcpv6s181alias");
     if(var != NULL) {
         const char* tr181_alias = GET_CHAR(var, NULL);
@@ -107,7 +110,6 @@ static void translate_tr181_to_uci(amxc_var_t* orig, amxc_var_t* dest) {
     if(var != NULL) {
         amxc_var_add_key(amxc_llist_t, dest, "ntp", amxc_var_constcast(amxc_llist_t, var));
     }
-
 exit:
     return;
 }

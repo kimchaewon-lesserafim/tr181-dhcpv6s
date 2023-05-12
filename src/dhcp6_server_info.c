@@ -276,13 +276,19 @@ exit:
  */
 static void server_info_open_queries(amxd_object_t* obj) {
     server_info_t* info = NULL;
+    char* intf_path = NULL;
 
     when_null_trace(obj, exit, ERROR, "Cannot get the pool object.");
     when_null_trace(obj->priv, exit, ERROR, "Cannot get private server info data from pool object.");
     info = (server_info_t*) obj->priv;
 
+    intf_path = amxd_object_get_value(cstring_t, obj, "Interface", NULL);
+    if(info->intf_path != NULL) {
+        when_false_trace(strcmp(intf_path, info->intf_path) != 0, exit, INFO, "Interface did not change, not updating queries");
+    }
+
     free(info->intf_path);
-    info->intf_path = amxd_object_get_value(cstring_t, obj, "Interface", NULL);
+    info->intf_path = intf_path;
 
     if(info->q_prefix != NULL) {
         netmodel_closeQuery(info->q_prefix);
@@ -311,7 +317,9 @@ static void server_info_open_queries(amxd_object_t* obj) {
     if(info->q_name == NULL) {
         SAH_TRACEZ_ERROR(ME, "Pool[%s] failed to open name query", info->pool_name);
     }
+    return;
 exit:
+    free(intf_path);
     return;
 }
 
@@ -334,6 +342,7 @@ void server_info_enable(amxd_object_t* obj) {
     amxc_var_clean((info->last_client_htable));
 
     server_info_open_queries(obj);
+    sync_pool_status(obj);
 exit:
     return;
 }

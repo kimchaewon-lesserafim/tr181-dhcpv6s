@@ -68,21 +68,21 @@
 
 /**
  * @brief
- * Event handler function when there is a modification to the enable field of a pool.
+ * Event handler function when there is a modification of a pool. Except for the interface which is handled differently.
  *
  * @param event_name Name of the event send to the object, not used.
  * @param event_data data from the called event.
  * @param priv Additionnal arguments, not used.
  */
-void _dhcpv6s_enable_changed(UNUSED const char* const event_name,
-                             const amxc_var_t* const event_data,
-                             UNUSED void* const priv) {
+void _dhcpv6s_pool_changed(UNUSED const char* const event_name,
+                           const amxc_var_t* const event_data,
+                           UNUSED void* const priv) {
     bool enable = false;
     amxd_status_t status = amxd_status_unknown_error;
     amxd_dm_t* dm = NULL;
     amxd_object_t* obj = NULL;
 
-    SAH_TRACEZ_INFO(ME, "In enable_changed handler event function.");
+    SAH_TRACEZ_INFO(ME, "In pool_changed handler event function.");
 
     dm = dhcp6_get_dm();
     when_null_trace(dm, exit, ERROR, "Cannot get DHCPv6 data model object.");

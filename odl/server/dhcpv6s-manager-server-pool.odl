@@ -531,9 +531,11 @@
     on event "dm:instance-added" call dhcpv6s_pool_added
         filter 'path == "DHCPv6Server.Pool."';
 
-    on event "dm:object-changed" call dhcpv6s_enable_changed
+    on event "dm:object-changed" call dhcpv6s_pool_changed
         filter 'path matches "DHCPv6Server\.Pool\.[0-9]+\.$" and
-            contains("parameters.Enable")';
+            (contains("parameters.Enable") or
+             contains("parameters.IANAEnable") or
+             contains("parameters.IAPDEnable"))';
 
     on event "dm:object-changed" call dhcpv6s_interface_changed
         filter 'path matches "DHCPv6Server\.Pool\.[0-9]+\.$" and
