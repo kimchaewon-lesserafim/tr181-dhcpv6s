@@ -1,3 +1,9 @@
+dhcpv6s-manager (0.12.0) unstable; urgency=medium
+
+  * [tr181-dhcpv6server] wrong behavior when disabling both IA_PD and IA_NA
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 12 May 2023 10:26:26 +0000
+
 dhcpv6s-manager (0.11.1) unstable; urgency=medium
 
   * service protocol should be integers

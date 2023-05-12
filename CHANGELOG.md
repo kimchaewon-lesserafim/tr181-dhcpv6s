@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.12.0 - 2023-05-12(10:26:26 +0000)
+
+### New
+
+- [tr181-dhcpv6server] wrong behavior when disabling both IA_PD and IA_NA
+
 ## Release v0.11.1 - 2023-04-20(13:12:39 +0000)
 
 ### Fixes
