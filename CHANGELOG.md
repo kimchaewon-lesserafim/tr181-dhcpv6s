@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.12.1 - 2023-05-16(08:04:43 +0000)
+
+### Fixes
+
+- [tr181-dhcpv6server] By default Clients cannot get an address from DHCPv6Server
+
 ## Release v0.12.0 - 2023-05-12(10:26:26 +0000)
 
 ### New

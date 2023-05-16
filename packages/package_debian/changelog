@@ -1,3 +1,9 @@
+dhcpv6s-manager (0.12.1) unstable; urgency=medium
+
+  * [tr181-dhcpv6server] By default Clients cannot get an address from DHCPv6Server
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 16 May 2023 08:04:43 +0000
+
 dhcpv6s-manager (0.12.0) unstable; urgency=medium
 
   * [tr181-dhcpv6server] wrong behavior when disabling both IA_PD and IA_NA
