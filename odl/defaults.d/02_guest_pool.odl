@@ -11,6 +11,7 @@
             instance add('guest') {
                 parameter 'Enable' = true;
                 parameter 'Interface' = "Device.Logical.Interface.3.";
+                parameter 'IANAEnable' = true;
             }
         }
     }
