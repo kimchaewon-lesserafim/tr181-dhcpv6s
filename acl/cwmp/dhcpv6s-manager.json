@@ -1,0 +1,6 @@
+{
+    "Device.DHCPv6.Server.Pool.[Alias=='lan'].": {
+        "Order": 1,
+        "Param": "rw-n"
+    }
+}
