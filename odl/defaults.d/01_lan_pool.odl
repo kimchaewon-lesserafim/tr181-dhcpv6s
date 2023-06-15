@@ -9,7 +9,9 @@
     object 'DHCPv6Server' {
         object 'Pool' {
             instance add('lan') {
-                parameter 'Enable' = true;
+                parameter 'Enable' = true {
+                    userflags %usersetting;
+                }
                 parameter 'Interface' = "Device.Logical.Interface.2.";
                 parameter 'IANAEnable' = true;
             }
