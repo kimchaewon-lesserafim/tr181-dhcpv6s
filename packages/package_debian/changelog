@@ -1,3 +1,9 @@
+dhcpv6s-manager (0.15.0) unstable; urgency=medium
+
+  * [tr181-logical][LAN mib] The Lan mib must expose the domainSearchList parameter
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 17 Jul 2023 12:26:15 +0000
+
 dhcpv6s-manager (0.14.0) unstable; urgency=medium
 
   * [tr181-pcm] Set the usersetting parameters for each plugin
