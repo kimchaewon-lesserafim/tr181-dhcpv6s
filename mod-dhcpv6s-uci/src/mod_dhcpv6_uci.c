@@ -64,11 +64,104 @@
 #include <string.h>
 #include <debug/sahtrace.h>
 #include <debug/sahtrace_macros.h>
+#include <v4v6option.h>
 
 #include "mod_dhcpv6_uci.h"
 #include "ubus_uci.h"
 
 #define ME "dhcpv6s_uci"
+
+/**
+ * @brief
+ * Parse dhcpv6 option using libdhcpoptions
+ *
+ * @param option_parsed return variant that contains the parsed option
+ * @param value the hex string value to parse by libdhcpoptions
+ * @param tag the option tag
+ */
+static int parse_dhcp_option(amxc_var_t* option_parsed, const char* value, uint32_t tag) {
+    unsigned char* option = NULL;
+    uint32_t length = 0;
+    int rv = -1;
+
+    when_null_trace(option_parsed, exit, ERROR, "option_parsed variant is NULL");
+    when_str_empty_trace(value, exit, ERROR, "Value is empty, can't parse option %u", tag);
+
+    option = dhcpoption_option_convert2bin(value, &length);
+    when_null_trace(option, exit, ERROR, "Unable to create the binary of the option");
+
+    dhcpoption_v6parse(option_parsed, tag, length, option);
+
+    rv = 0;
+exit:
+    free(option);
+    return rv;
+}
+
+/**
+ * @brief
+ * Parse option 24 (domain search list) for uci config
+ *
+ * @param option_list the list of dhcp options that will be written to uci
+ * @param value the hex string value to parse by libdhcpoptions
+ */
+static int parse_option_24(amxc_var_t* option_list, const char* value) {
+    amxc_var_t option_parsed;
+    int ret = 1;
+
+    amxc_var_init(&option_parsed);
+
+    when_null_trace(option_list, exit, ERROR, "option_list variant is NULL");
+    when_str_empty_trace(value, exit, ERROR, "Value is empty, can't parse option 24");
+
+    when_failed_trace(parse_dhcp_option(&option_parsed, value, 24), exit, ERROR, "Failed to parse option 24");
+    amxc_var_add_key(amxc_llist_t, option_list, "domain", amxc_var_constcast(amxc_llist_t, &option_parsed));
+
+    ret = 0;
+exit:
+    amxc_var_clean(&option_parsed);
+    return ret;
+}
+
+/**
+ * @brief
+ * set the list of dhcpv4 option to be uci compatible.
+ *
+ * @param params The params from the dhcpv4 server plugin.
+ * @param options_list the list of option to be configured in uci.
+ * @return 0 if success
+ */
+static int uci_pool_set_config_dhcp_options(amxc_var_t* params, amxc_var_t* options_list) {
+    int ret = 1;
+    amxc_var_t* options = NULL;
+    when_null_trace(params, exit, ERROR, "No parameters given.");
+    when_null_trace(options_list, exit, ERROR, "List of options not initialised.");
+
+    options = GET_ARG(params, "Option");
+    amxc_var_for_each(option, options) {
+        const char* value = GET_CHAR(option, "Value");
+        bool enable = GET_BOOL(option, "Enable");
+        uint8_t tag = GET_UINT32(option, "Tag");
+
+        if(enable && (value != NULL)) {
+            switch(tag) {
+            case 24:
+                ret = parse_option_24(options_list, value);
+                if(ret != 0) {
+                    SAH_TRACEZ_ERROR(ME, "Unable to parse option 24");
+                }
+                break;
+            default:
+                SAH_TRACEZ_WARNING(ME, "Option not supported");
+            }
+        }
+    }
+
+    // in option list
+    ret = 0;
+exit:
+    return ret;
+}
 
 /**
  * @brief
@@ -110,8 +203,42 @@ static void translate_tr181_to_uci(amxc_var_t* orig, amxc_var_t* dest) {
     if(var != NULL) {
         amxc_var_add_key(amxc_llist_t, dest, "ntp", amxc_var_constcast(amxc_llist_t, var));
     }
+
+    when_failed_trace(uci_pool_set_config_dhcp_options(orig, dest),
+                      exit, ERROR, "Failed to write DHCPv6 options to uci config");
+
 exit:
     return;
+}
+
+/**
+ * @brief
+ * Delete list parameter options from the uci config.
+ *
+ * @param alias name of the uci section
+ */
+static int uci_config_delete_lists(const char* alias) {
+    int retval = -1;
+    amxc_var_t uci_args;
+    amxc_var_t ret;
+
+    amxc_var_init(&uci_args);
+    amxc_var_init(&ret);
+
+    when_str_empty_trace(alias, exit, ERROR, "UCI section name is empty, can't delete list options");
+
+    amxc_var_add(cstring_t, &uci_args, "ntp");
+    amxc_var_add(cstring_t, &uci_args, "dns");
+    amxc_var_add(cstring_t, &uci_args, "domain");
+
+    retval = uci_call("delete", "dhcp", alias, "dhcp", &uci_args, &ret);
+    when_failed_trace(retval, exit, ERROR, "Unable to delete dhcpv6 list parameters.");
+
+    retval = 0;
+exit:
+    amxc_var_clean(&uci_args);
+    amxc_var_clean(&ret);
+    return retval;
 }
 
 /**
@@ -141,6 +268,9 @@ static int uci_enable_pool(UNUSED const char* function_name,
     when_null_trace(alias, exit, ERROR, "Unable to get Alias.");
 
     translate_tr181_to_uci(params, &uci_args);
+
+    retval = uci_config_delete_lists(alias);
+    when_failed_trace(retval, exit, ERROR, "Failed to  delete lists in DHCPv6 uci config for alias %s", alias);
 
     retval = uci_call("set", "dhcp", alias, "dhcp", &uci_args, ret);
     if(retval != 0) {

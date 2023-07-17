@@ -88,6 +88,10 @@ void resolver_add_all_functions(amxo_parser_t* parser) {
                                             AMXO_FUNC(_dhcpv6s_pool_changed)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "dhcpv6s_interface_changed",
                                             AMXO_FUNC(_dhcpv6s_interface_changed)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(parser, "dhcpv6s_option_add_or_remove",
+                                            AMXO_FUNC(_dhcpv6s_option_add_or_remove)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(parser, "dhcpv6s_option_changed",
+                                            AMXO_FUNC(_dhcpv6s_option_changed)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "dhcp6_remove_pool",
                                             AMXO_FUNC(_dhcp6_remove_pool)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "check_is_empty_or_in",

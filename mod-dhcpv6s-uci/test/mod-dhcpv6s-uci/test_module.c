@@ -165,6 +165,8 @@ void test_enable_module(UNUSED void** state) {
     amxc_var_t data;
     amxc_var_t ret;
     amxc_var_t* params = NULL;
+    amxc_var_t* option = NULL;
+    amxc_var_t* options = NULL;
 
     amxc_var_init(&data);
     amxc_var_init(&ret);
@@ -176,6 +178,13 @@ void test_enable_module(UNUSED void** state) {
     amxc_var_add_key(cstring_t, params, "Interface", "IP,Interface.3.");
     amxc_var_add_key(cstring_t, params, "DNS", "fe80:::::/64,fe80:::::1/64");
     amxc_var_add_key(cstring_t, params, "NTP", "fe80:::::/64,fe80:::::1/64");
+
+    options = amxc_var_add_key(amxc_llist_t, params, "Option", NULL);
+    option = amxc_var_add(amxc_htable_t, options, NULL);
+    amxc_var_add_key(cstring_t, option, "Alias", "option-24");
+    amxc_var_add_key(bool, option, "Enable", true);
+    amxc_var_add_key(uint8_t, option, "Tag", 24);
+    amxc_var_add_key(cstring_t, option, "Value", "0262650A736F66746174686F6D6503636F6D000A736F66746174686F6D6503636F6D000272640A736F66746174686F6D6503636F6D00");
 
     amxm_shared_object_t* so = amxm_get_so("self");
     amxm_module_t* mod = NULL;

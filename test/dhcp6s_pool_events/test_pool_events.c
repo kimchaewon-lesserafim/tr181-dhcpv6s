@@ -147,6 +147,25 @@ void test_update_pool_from_dm(UNUSED void** state) {
     amxd_trans_clean(&trans);
     amxd_trans_init(&trans);
 
+    amxd_trans_select_pathf(&trans, "DHCPv6Server.Pool.dummypool.Option.");
+    amxd_trans_add_inst(&trans, 0, "option-24");
+    amxd_trans_set_value(cstring_t, &trans, "Value", "0262650A736F66746174686F6D6503636F6D000A736F66746174686F6D6503636F6D000272640A736F66746174686F6D6503636F6D00");
+    amxd_trans_set_value(uint32_t, &trans, "Tag", 24);
+    amxd_trans_set_value(bool, &trans, "Enable", true);
+    assert_int_equal(amxd_trans_apply(&trans, &dm), amxd_status_ok);
+    handle_events();
+
+    amxd_trans_clean(&trans);
+    amxd_trans_init(&trans);
+
+    amxd_trans_select_pathf(&trans, "DHCPv6Server.Pool.dummypool.Option.option-24");
+    amxd_trans_set_value(bool, &trans, "Enable", false);
+    assert_int_equal(amxd_trans_apply(&trans, &dm), amxd_status_ok);
+    handle_events();
+
+    amxd_trans_clean(&trans);
+    amxd_trans_init(&trans);
+
     amxd_trans_select_pathf(&trans, "DHCPv6Server.Pool.dummypool");
     amxd_trans_set_value(cstring_t, &trans, "Interface", "IP.Interface.4.");
     assert_int_equal(amxd_trans_apply(&trans, &dm), amxd_status_ok);

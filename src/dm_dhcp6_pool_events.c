@@ -170,3 +170,60 @@ void _print_event(UNUSED const char* const sig_name,
                   UNUSED void* const priv) {
     amxc_var_log(data);
 }
+
+void _dhcpv6s_option_add_or_remove(UNUSED const char* const event_name,
+                                   const amxc_var_t* const event_data,
+                                   UNUSED void* const priv) {
+    amxd_object_t* pool = NULL;
+    amxd_object_t* option_templ = NULL;
+    amxd_dm_t* dm = NULL;
+    server_info_t* info = NULL;
+    bool enabled = false;
+
+    dm = dhcp6_get_dm();
+    when_null_trace(dm, exit, ERROR, "Cannot get DHCPv6 data model.");
+    option_templ = amxd_dm_signal_get_object(dm, event_data);
+    when_null_trace(option_templ, exit, ERROR, "Cannot get DHCPv6 pool option object.");
+
+    enabled = GETP_BOOL(event_data, "parameters.Enable");
+
+    pool = amxd_object_findf(option_templ, "^");
+    when_null_trace(pool, exit, ERROR, "Can't get DHCPv6 pool object");
+
+    info = (server_info_t*) pool->priv;
+    when_null_trace(info, exit, ERROR, "DHCPv6 pool private data is NULL");
+
+    if((info->flags.bit.enable == 1) && enabled) {
+        SAH_TRACEZ_ERROR(ME, "BGO: syncing DHCPv6 pool status");
+        when_failed_trace(sync_pool_status(pool), exit, ERROR, "Failed to sync DHCPv6 pool status");
+    }
+exit:
+    return;
+}
+
+void _dhcpv6s_option_changed(UNUSED const char* const event_name,
+                             const amxc_var_t* const event_data,
+                             UNUSED void* const priv) {
+    amxd_object_t* pool = NULL;
+    amxd_object_t* option = NULL;
+    amxd_dm_t* dm = NULL;
+    server_info_t* info = NULL;
+
+    dm = dhcp6_get_dm();
+    when_null_trace(dm, exit, ERROR, "Cannot get DHCPv6 data model.");
+    option = amxd_dm_signal_get_object(dm, event_data);
+    when_null_trace(option, exit, ERROR, "Cannot get DHCPv6 pool option object.");
+
+    pool = amxd_object_findf(option, "^.^");
+    when_null_trace(pool, exit, ERROR, "Can't get DHCPv6 pool object");
+
+    info = (server_info_t*) pool->priv;
+    when_null_trace(info, exit, ERROR, "DHCPv6 pool private data is NULL");
+
+    if(info->flags.bit.enable == 1) {
+        when_failed_trace(sync_pool_status(pool), exit, ERROR, "Failed to update DHCPv6 pool status");
+    }
+
+exit:
+    return;
+}

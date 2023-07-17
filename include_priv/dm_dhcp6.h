@@ -103,6 +103,14 @@ void _dhcpv6s_interface_changed(const char* const event_name,
                                 const amxc_var_t* const event_data,
                                 void* const priv);
 
+void _dhcpv6s_option_changed(const char* const event_name,
+                             const amxc_var_t* const event_data,
+                             void* const priv);
+
+void _dhcpv6s_option_add_or_remove(const char* const event_name,
+                                   const amxc_var_t* const event_data,
+                                   void* const priv);
+
 void _dhcps_client_option_hostname_added(const char* const event_name,
                                          const amxc_var_t* const event_data,
                                          void* const priv);

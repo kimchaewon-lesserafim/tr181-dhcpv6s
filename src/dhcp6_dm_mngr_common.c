@@ -218,6 +218,7 @@ static amxd_status_t fill_data_for_controller(amxc_var_t* data, server_info_t* i
     amxc_var_t* params = NULL;
     amxc_var_t* dns_list = NULL;
     amxc_var_t* ntp_list = NULL;
+    amxc_var_t* opt_var = NULL;
 
     when_null_trace(data, exit, ERROR, "No data to be filled for the controller.");
     when_null_trace(info, exit, ERROR, "No private information data given for the pool.");
@@ -234,6 +235,13 @@ static amxd_status_t fill_data_for_controller(amxc_var_t* data, server_info_t* i
     get_dns_servers(dns_list, info);
     ntp_list = amxc_var_add_key(amxc_llist_t, params, "NTP", NULL);
     get_ntp_servers(ntp_list, info);
+
+    opt_var = amxc_var_add_key(amxc_llist_t, params, "Option", NULL);
+    amxd_object_for_each(instance, it, amxd_object_findf(info->obj, ".Option.")) {
+        amxd_object_t* option = amxc_container_of(it, amxd_object_t, it);
+        amxc_var_t* option_list = amxc_var_add(amxc_htable_t, opt_var, NULL);
+        amxd_object_get_params(option, option_list, amxd_dm_access_public);
+    }
 
 exit:
     return status;
