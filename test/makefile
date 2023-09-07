@@ -1,12 +1,12 @@
 PKG_CONFIG_LIBDIR := /usr/lib/pkgconfig:/lib/pkgconfig:/usr/lib/x86_64-linux-gnu/pkgconfig:$(PKG_CONFIG_LIBDIR)
 MACHINE = $(shell $(CC) -dumpmachine)
-SUBDIRS := $(wildcard dhcp6s_*)
+SUBDIRS := $(wildcard dhcpv6s_*)
 OBJDIR = ../output/$(MACHINE)/coverage
 COVERREPORT = report
 
 run: $(OBJDIR)/
 	@for dir in $(SUBDIRS); do make -C $$dir $@  || exit -1; done
-	@rm -rf $(OBJDIR)/test_* $(OBJDIR)/dummy* $(OBJDIR)/common* $(OBJDIR)/mock*
+	@rm -rf $(OBJDIR)/test_* $(OBJDIR)/common* $(OBJDIR)/mock* $(OBJDIR)/helper*
 
 clean:
 	rm -rf $(OBJDIR)
@@ -21,6 +21,7 @@ coverage: $(OBJDIR)/$(COVERREPORT)/
 	@cd $(OBJDIR) && for i in $$(find . -name "*.h.gcov"); do rm $$i > /dev/null; done
 	cd $(OBJDIR) && gcovr -k -p -r ../../.. -s -g --html --html-details -o ./$(COVERREPORT)/index.html
 	cd $(OBJDIR) && gcovr -k -p -r ../../.. -s -g | tee ./$(COVERREPORT)/gcovr_summary.txt
+	@realpath $(OBJDIR)/$(COVERREPORT)/index.html
 
 $(OBJDIR)/:
 	mkdir -p $@

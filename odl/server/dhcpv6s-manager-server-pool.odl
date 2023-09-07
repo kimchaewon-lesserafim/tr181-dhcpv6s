@@ -544,13 +544,8 @@
         filter 'path matches "^DHCPv6Server\.Pool\.[0-9]+\.Client\.[0-9]+\.Option\.$"
                 && parameters.Tag == 39';
 
-    on event "dm:object-changed" call dhcps_client_option_hostname_ipaddress_changed
-        filter 'path matches "^DHCPv6Server\.Pool\.[0-9]+\.Client\.[0-9]+\.IPv6Address\.[0-9]+\.$" and
-            contains("parameters.IPAddress")';
-
-    on event "dm:object-changed" call dhcps_client_option_hostname_active_changed
-        filter 'path matches "^DHCPv6Server\.Pool\.[0-9]+\.Client\.[0-9]+\.$" and
-            contains("parameters.Active")';
+    on event "dm:instance-added" call dhcps_client_option_hostname_ipaddress_changed
+        filter 'path matches "^DHCPv6Server\.Pool\.[0-9]+\.Client\.[0-9]+\.IPv6Address\.$"';
 
     on event "dm:instance-added" call dhcpv6s_option_add_or_remove
         filter 'path matches "^DHCPv6Server\.Pool\.[0-9]+\.Option\.$"';

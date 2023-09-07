@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2022 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -59,12 +59,55 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
+#include <string.h>
+#include <stdlib.h>
+#include <stdio.h>
 
-#ifndef __TEST_POOL_ACTIONS_H__
-#define __TEST_POOL_ACTIONS_H__
+#include <amxc/amxc_macros.h>
 
-int test_setup(void** state);
-int test_teardown(void** state);
-void test_update_pool_from_dm(void** state);
+#include "mock_amxm.h"
 
-#endif // __TEST_POOL_ACTIONS_H__
+// Function
+// helper
+static supported_modules_t set_supported_module(const char* const shared_object_name,
+                                                const char* const module_name) {
+    if((strcmp(shared_object_name, "mod-fw-amx") == 0) && (strcmp(module_name, "fw") == 0)) {
+        return FW_MODULE;
+    }
+    if((strcmp(shared_object_name, "mod-dhcpv6s-uci") == 0) && (strcmp(module_name, "mod-dhcpv6s-uci") == 0)) {
+        return UCI_MODULE;
+    }
+    return NB_MODULE;
+}
+
+int mock_amxm_execute_function_module(const char* const func_name) {
+    fflush(stdout);
+    check_expected(func_name);
+    return 0;
+}
+
+// wrapper
+int __wrap_amxm_execute_function(const char* const shared_object_name,
+                                 const char* const module_name,
+                                 const char* const func_name,
+                                 UNUSED amxc_var_t* args,
+                                 UNUSED amxc_var_t* ret) {
+    supported_modules_t mod = NB_MODULE;
+    assert_non_null(shared_object_name);
+    assert_non_null(module_name);
+    assert_non_null(func_name);
+
+    mod = set_supported_module(shared_object_name, module_name);
+    assert_int_not_equal(mod, NB_MODULE);
+
+    if(mod == UCI_MODULE) {
+        return mock_amxm_execute_function_module(func_name);
+    }
+    return 0;
+}
+
+int __wrap_amxm_so_open(UNUSED amxm_shared_object_t** so,
+                        UNUSED const char* shared_object_name,
+                        UNUSED const char* const path_to_so) {
+    return 0;
+}

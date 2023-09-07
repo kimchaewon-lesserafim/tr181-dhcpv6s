@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2022 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -59,14 +59,33 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
+#if !defined(__COMMON_H__)
+#define __COMMON_H__
 
-#ifndef __TEST_DM_MANAGER_H__
-#define __TEST_DM_MANAGER_H__
+#ifdef __cplusplus
+extern "C"
+{
+#endif
+
+#include <setjmp.h>
+#include <stdarg.h>
+#include <stdbool.h>
+#include <cmocka.h>
+
+#include <amxc/amxc.h>
+#include <amxp/amxp.h>
+
+#include <amxd/amxd_dm.h>
+#include <amxd/amxd_object.h>
+
+#include <amxo/amxo.h>
+#include <amxm/amxm.h>
 
 int test_setup(void** state);
 int test_teardown(void** state);
-void test_amxm_open(void** state);
-void test_populate_leases_from_controller(void** state);
-void test_cleanup(void** state);
 
-#endif // __TEST_DM_MANAGER_H__
+#ifdef __cplusplus
+}
+#endif
+
+#endif // __COMMON_H__

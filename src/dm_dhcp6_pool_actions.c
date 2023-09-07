@@ -98,32 +98,6 @@ amxd_status_t _check_is_empty_or_in(amxd_object_t* object,
     return status;
 }
 
-amxd_status_t _check_interface_is_empty_or_exist(UNUSED amxd_object_t* object,
-                                                 UNUSED amxd_param_t* param,
-                                                 amxd_action_t reason,
-                                                 const amxc_var_t* const args,
-                                                 UNUSED amxc_var_t* const retval,
-                                                 UNUSED void* priv) {
-    amxd_status_t status = amxd_status_unknown_error;
-    const char* intf_path = NULL;
-
-    SAH_TRACEZ_INFO(ME, "In validating pool IP interface action handler function.");
-
-    when_true_status(reason != action_param_validate,
-                     exit,
-                     status = amxd_status_function_not_implemented);
-
-    when_null_trace(args, exit, ERROR, "Cannot get the data of the pool to remove.");
-
-    intf_path = GET_CHAR(args, NULL);
-    when_null_trace(intf_path, exit, ERROR, "Cannot get object interface path.");
-    if((*intf_path == '\0') || (dm_mngr_get_interface_alias(intf_path) != NULL)) {
-        status = amxd_status_ok;
-    }
-exit:
-    return status;
-}
-
 /**
  * @brief
  * Clean all the data and update th UCI file when a pool is removed.

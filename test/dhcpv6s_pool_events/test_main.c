@@ -65,11 +65,14 @@
 #include <stdarg.h>
 #include <cmocka.h>
 
-#include "test_pool_actions.h"
+#include "../common/common.h"
+#include "test_pool_events.h"
 
 int main(void) {
     const struct CMUnitTest tests[] = {
-        cmocka_unit_test(test_add_del_pool_from_dm)
+        cmocka_unit_test_setup_teardown(test_pool_enable, test_setup, test_teardown),
+        cmocka_unit_test_setup_teardown(test_pool_interface, test_setup, test_teardown),
+        cmocka_unit_test_setup_teardown(test_pool_options, test_setup, test_teardown)
     };
-    return cmocka_run_group_tests(tests, test_setup, test_teardown);
+    return cmocka_run_group_tests(tests, NULL, NULL);
 }

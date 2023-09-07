@@ -159,7 +159,6 @@ static void add_option_instances(amxc_var_t* options, amxd_trans_t* trans) {
                 amxc_var_clean(&src);
                 break;
             }
-
             amxd_trans_add_inst(trans, 0, NULL);
             amxd_trans_set_value(uint16_t, trans, "Tag", tag);
             amxd_trans_set_value(cstring_t, trans, "Value", GET_CHAR(&hex, NULL));
@@ -202,6 +201,8 @@ static void dm_add_client(amxc_var_t* client, amxd_object_t* pool) {
     amxd_trans_add_inst(&trans, 0, NULL);
     amxd_trans_set_value(cstring_t, &trans, "DUID", duid);
 
+    add_option_instances(GET_ARG(client, "options"), &trans);
+
     leases = GET_ARG(client, "ipv6-addr");
     if(leases != NULL) {
         amxc_var_for_each(lease, leases) {
@@ -219,8 +220,6 @@ static void dm_add_client(amxc_var_t* client, amxd_object_t* pool) {
     } else {
         SAH_TRACE_INFO("No ipv6 prefix given.");
     }
-
-    add_option_instances(GET_ARG(client, "options"), &trans);
 
     retval = amxd_trans_apply(&trans, dhcp6_get_dm());
     when_failed_trace(retval, exit, ERROR, "Unable to add client instance with duid %s and this return value %d.", duid, retval);
@@ -241,16 +240,24 @@ exit:
  */
 static bool check_prefix_entry_exist(amxc_var_t* pref, amxc_var_t* list) {
     amxc_var_t* pref_found = NULL;
+    amxc_string_t prefix;
+
+    amxc_string_init(&prefix, 0);
+
     when_null_trace(pref, exit, ERROR, "No prefix entry given.");
     when_null_trace(list, exit, ERROR, "No list given");
 
-    pref_found = amxc_var_get_key(list, GET_CHAR(pref, "address"), AMXC_VAR_FLAG_DEFAULT);
+
+    amxc_string_setf(&prefix, "%s/%d", GET_CHAR(pref, "address"), GET_UINT32(pref, "prefix-length"));
+    pref_found = amxc_var_get_key(list, amxc_string_get(&prefix, 0), AMXC_VAR_FLAG_DEFAULT);
     when_null_trace(pref_found, exit, WARNING, "Prefix entry not found in list.");
 
     amxc_var_delete(&pref_found);
+    amxc_string_clean(&prefix);
     return true;
 
 exit:
+    amxc_string_clean(&prefix);
     return false;
 }
 
@@ -331,15 +338,19 @@ static void dm_update_client_prefix_entry(amxc_var_t* pref, amxd_object_t* clien
     amxd_trans_t trans;
     amxc_ts_t* validt = NULL;
     amxc_ts_t* preferredt = NULL;
+    amxc_string_t prefix;
+
+    amxc_string_init(&prefix, 0);
 
     amxd_trans_init(&trans);
     amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
 
     when_null_trace(pref, exit, ERROR, "No prefix entry given.");
 
+    amxc_string_setf(&prefix, "%s/%d", GET_CHAR(pref, "address"), GET_UINT32(pref, "prefix-length"));
     pref_object = amxd_object_findf(client_object,
                                     ".IPv6Prefix.[Prefix=='%s'].",
-                                    GET_CHAR(pref, "address"));
+                                    amxc_string_get(&prefix, 0));
 
     when_null_trace(pref_object, exit, ERROR, "No prefix entry could be found to update, error in the object fetching string.");
 
@@ -355,6 +366,7 @@ static void dm_update_client_prefix_entry(amxc_var_t* pref, amxd_object_t* clien
 exit:
     free(validt);
     free(preferredt);
+    amxc_string_clean(&prefix);
     amxd_trans_clean(&trans);
     return;
 }
@@ -389,7 +401,6 @@ static void dm_add_client_ip_entry(amxc_var_t* ip, amxd_object_t* client_object)
     amxd_trans_set_value(amxc_ts_t, &trans, "ValidLifetime", validt);
 
     when_failed_trace(amxd_trans_apply(&trans, dhcp6_get_dm()), exit, ERROR, "Cannot add ip entry.");
-
 exit:
     free(validt);
     free(preferredt);
@@ -401,6 +412,9 @@ static void dm_add_client_prefix_entry(amxc_var_t* pref, amxd_object_t* client_o
     amxd_trans_t trans;
     amxc_ts_t* validt = NULL;
     amxc_ts_t* preferredt = NULL;
+    amxc_string_t prefix_str;
+
+    amxc_string_init(&prefix_str, 0);
 
     amxd_trans_init(&trans);
     amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
@@ -412,7 +426,8 @@ static void dm_add_client_prefix_entry(amxc_var_t* pref, amxd_object_t* client_o
     amxd_trans_select_pathf(&trans, ".IPv6Prefix.");
     amxd_trans_add_inst(&trans, 0, NULL);
 
-    amxd_trans_set_value(cstring_t, &trans, "Prefix", GET_CHAR(pref, "address"));
+    amxc_string_setf(&prefix_str, "%s/%d", GET_CHAR(pref, "address"), GET_UINT32(pref, "prefix-length"));
+    amxd_trans_set_value(cstring_t, &trans, "Prefix", amxc_string_get(&prefix_str, 0));
     validt = amxc_var_dyncast(amxc_ts_t, GET_ARG(pref, "valid-lifetime"));
     preferredt = amxc_var_dyncast(amxc_ts_t, GET_ARG(pref, "preferred-lifetime"));
     amxd_trans_set_value(amxc_ts_t, &trans, "PreferredLifetime", preferredt);
@@ -423,6 +438,7 @@ static void dm_add_client_prefix_entry(amxc_var_t* pref, amxd_object_t* client_o
 exit:
     free(validt);
     free(preferredt);
+    amxc_string_clean(&prefix_str);
     amxd_trans_clean(&trans);
     return;
 }
@@ -541,12 +557,10 @@ static amxc_var_t* check_client_exist(amxc_var_t* client, amxc_var_t* htable) {
     when_null_trace(client, exit, ERROR, "No client given.");
     when_null_trace(htable, exit, ERROR, "No htable given.");
     duid = amxc_var_key(client);
-
     client_found = amxc_var_get_key(htable, duid, AMXC_VAR_FLAG_DEFAULT);
 
     when_null_trace(client_found, exit, WARNING, "Client not found in list.");
     amxc_var_take_it(client_found);
-
 exit:
     return client_found;
 }
@@ -571,6 +585,7 @@ static void add_client_htable(amxc_var_t* htable, amxc_var_t* client) {
 
     client_param = amxc_var_add_key(amxc_htable_t, htable, duid, NULL);
     when_null_trace(client_param, exit, WARNING, "Could not create a client param key field.");
+
     ip_entries = amxc_var_add_key(amxc_htable_t, client_param, "ipv6-addr", NULL);
     prefix_entries = amxc_var_add_key(amxc_htable_t, client_param, "ipv6-prefix", NULL);
 
@@ -580,7 +595,11 @@ static void add_client_htable(amxc_var_t* htable, amxc_var_t* client) {
     }
 
     amxc_var_for_each(pref, GET_ARG(client, "ipv6-prefix")) {
-        amxc_var_add_key(cstring_t, prefix_entries, GET_CHAR(pref, "address"), GET_CHAR(pref, "address"));
+        amxc_string_t prefix;
+        amxc_string_init(&prefix, 0);
+        amxc_string_setf(&prefix, "%s/%d", GET_CHAR(pref, "address"), GET_UINT32(pref, "prefix-length"));
+        amxc_var_add_key(cstring_t, prefix_entries, amxc_string_get(&prefix, 0), GET_CHAR(pref, "address"));
+        amxc_string_clean(&prefix);
     }
 
 exit:
@@ -690,8 +709,10 @@ int dm_mngr_set_leases(UNUSED const char* function_name,
             amxc_var_new(&(info->last_client_htable));
             amxc_var_move((info->last_client_htable), &client_htable);
         }
+        amxc_var_clean(&client_htable);
     }
     status = amxd_status_ok;
+    return status;
 exit:
     amxc_var_clean(&client_htable);
     return status;

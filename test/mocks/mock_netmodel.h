@@ -1,6 +1,8 @@
 /****************************************************************************
 **
-** Copyright (c) 2021 SoftAtHome
+** SPDX-License-Identifier: BSD-2-Clause-Patent
+**
+** SPDX-FileCopyrightText: Copyright (c) 2022 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -57,92 +59,42 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
+#if !defined(__MOCK_NETMODEL_H__)
+#define __MOCK_NETMODEL_H__
 
-#include "mock_netmodel.h"
+#ifdef __cplusplus
+extern "C"
+{
+#endif
 
-#include <setjmp.h>
-#include <cmocka.h>
-
-#include <stdlib.h>
-#include <stdio.h>
-#include <string.h>
-
-netmodel_query_t* __wrap_netmodel_openQuery_getAddrs(const char* intf,
-                                                     const char* subscriber,
-                                                     UNUSED const char* flag,
-                                                     const char* traverse,
-                                                     amxp_slot_fn_t handler,
-                                                     void* userdata) {
-    amxc_var_t data;
-    amxc_var_t* addr = NULL;
-    amxc_var_init(&data);
-    amxc_var_set_type(&data, AMXC_VAR_ID_LIST);
-
-    addr = amxc_var_add(amxc_htable_t, &data, NULL);
-
-    amxc_var_add_key(cstring_t, addr, "NetDevName", "dummypool");
-
-    assert_non_null(traverse);
-    assert_non_null(handler);
-    assert_true(strcmp(subscriber, "dhcp6s-manager") == 0);
-    assert_true(strncmp(intf, "IP.Interface.", 13) == 0);
-
-    netmodel_query_t* q = malloc(sizeof(netmodel_query_t*));
-
-    handler("NetModel.Intf.ip-wan.Query.1.", &data, userdata);
-
-    amxc_var_clean(&data);
-    return q;
-}
+#include "netmodel/client.h"
 
 netmodel_query_t* __wrap_netmodel_openQuery_getIPv6Prefixes(const char* intf,
                                                             const char* subscriber,
                                                             UNUSED const char* flag,
                                                             const char* traverse,
                                                             amxp_slot_fn_t handler,
-                                                            void* userdata) {
-    amxc_var_t list;
-    amxc_var_t* data;
-    amxc_var_init(&list);
+                                                            void* userdata);
 
-    amxc_var_set_type(&list, AMXC_VAR_ID_LIST);
-
-    assert_non_null(traverse);
-    assert_non_null(handler);
-    assert_true(strcmp(subscriber, "dhcp6s-manager") == 0);
-    assert_true(strncmp(intf, "IP.Interface.", 13) == 0);
-
-    netmodel_query_t* q = malloc(sizeof(netmodel_query_t*));
-
-    // 1. call function with no data
-    handler("NetModel.Intf.ip-wan.Query.1.", &list, userdata);
-    // 2. call with data
-    data = amxc_var_add_new(&list);
-
-    amxc_var_set_type(data, AMXC_VAR_ID_HTABLE);
-
-    amxc_var_add_key(cstring_t, data, "Origin", "Child");
-    amxc_var_add_key(cstring_t, data, "Prefix", "2a02:1802:94:40b0::/60");
-    amxc_var_add_key(cstring_t, data, "PrefixStatus", "Invalid");
-    amxc_var_add_key(cstring_t, data, "StaticType", "Child");
-
-    handler("NetModel.Intf.ip-wan.Query.1.", &list, userdata);
-
-    amxc_var_clean(&list);
-    return q;
-}
+netmodel_query_t* __wrap_netmodel_openQuery_getAddrs(const char* intf,
+                                                     const char* subscriber,
+                                                     UNUSED const char* flag,
+                                                     const char* traverse,
+                                                     amxp_slot_fn_t handler,
+                                                     void* userdata);
 
 bool __wrap_netmodel_hasFlag(const char* intf,
-                             UNUSED const char* flag,
-                             UNUSED const char* condition,
-                             UNUSED const char* traverse) {
-    return strcmp(intf, "IP.Interface.3.") == 0;
-}
+                             const char* flag,
+                             const char* condition,
+                             const char* traverse);
 
-void __wrap_netmodel_closeQuery(netmodel_query_t* query) {
-    free(query);
-}
+amxc_var_t* __wrap_netmodel_getAddrs(const char* path, const char* flag, const char* traverse);
 
-bool __wrap_netmodel_initialize(void) {
-    return true;
+bool __wrap_netmodel_initialize(void);
+void __wrap_netmodel_closeQuery(netmodel_query_t* query);
+
+#ifdef __cplusplus
 }
+#endif
+
+#endif // __MOCK_NETMODEL_H__

@@ -84,9 +84,10 @@ static int dhcp6_init(amxd_dm_t* dm, amxo_parser_t* parser) {
 }
 
 static int dhcp6_cleanup(UNUSED amxd_dm_t* dm, UNUSED amxo_parser_t* parser) {
+    dhcp6s_dm_mngr_clean();
+    netmodel_cleanup();
     dhcp6.dhcp6_dm = NULL;
     dhcp6.parser = NULL;
-    netmodel_cleanup();
     return 0;
 }
 

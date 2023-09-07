@@ -59,19 +59,38 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
-
+#include <stdio.h>
 #include <stdlib.h>
-#include <setjmp.h>
-#include <stdarg.h>
-#include <cmocka.h>
 
-#include "test_dm_mngr.h"
+#include <amxc/amxc.h>
+#include <amxp/amxp.h>
+#include <amxc/amxc_macros.h>
+#include <amxd/amxd_transaction.h>
 
-int main(void) {
-    const struct CMUnitTest tests[] = {
-        cmocka_unit_test(test_amxm_open),
-        cmocka_unit_test(test_populate_leases_from_controller),
-        cmocka_unit_test(test_cleanup)
-    };
-    return cmocka_run_group_tests(tests, test_setup, test_teardown);
+#include <amxut/amxut_bus.h>
+#include <amxut/amxut_dm.h>
+#include <amxut/amxut_timer.h>
+
+#include "../common/common.h"
+#include "../common/test_dm.h"
+#include "../mocks/mock_amxm.h"
+#include "../mocks/mock_netmodel.h"
+#include "test_pool_actions.h"
+
+void test_pool_add(UNUSED void** state) {
+
+    expect_amxm_execute_function_module_nb("disable-pool", 1);
+    expect_amxm_execute_function_module_nb("enable-pool", 2);
+    assert_dm_add_pool_and_sync("DHCPv6Server.Pool.", "dummy-pool");
+    assert_dm_param_equal(cstring_t, "DHCPv6Server.Pool.dummy-pool.", "Status", "Enabled");
+
+}
+
+void test_pool_remove(UNUSED void** state) {
+    assert_dm_param_equal(bool, "DHCPv6Server.Pool.lan.", "Enable", true);
+    assert_dm_param_equal(cstring_t, "DHCPv6Server.Pool.lan.", "Status", "Enabled");
+
+    expect_amxm_execute_function_module_nb("disable-pool", 1);
+    assert_dm_remove_pool_and_sync("DHCPv6Server.Pool.", "lan");
+    assert_dm_null_object("DHCPv6Server.Pool.lan.");
 }

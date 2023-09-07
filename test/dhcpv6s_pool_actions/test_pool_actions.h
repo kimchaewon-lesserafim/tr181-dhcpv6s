@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2023 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -60,10 +60,10 @@
 **
 ****************************************************************************/
 
-#ifndef __MOCK_BACKEND_H__
-#define __MOCK_BACKEND_H__
+#ifndef __TEST_POOL_ACTIONS_H__
+#define __TEST_POOL_ACTIONS_H__
 
-void dummy_backend_init(amxd_dm_t* dm, amxo_parser_t* parser);
-void dummy_backend_clean(void);
+void test_pool_add(void** state);
+void test_pool_remove(void** state);
 
-#endif // __MOCK_BACKEND_H__
+#endif // __TEST_POOL_ACTIONS_H__

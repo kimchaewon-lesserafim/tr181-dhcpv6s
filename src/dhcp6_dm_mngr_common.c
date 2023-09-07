@@ -68,56 +68,6 @@
 
 /**
  * @brief
- * Get the Alias of the IP.Interface object.
- *
- * @param interface Path to the IP.Interface object.
- * @return char* Alias of the IP.Interface object.
- */
-const char* dm_mngr_get_interface_alias(const char* interface) {
-    amxc_var_t ret;
-    amxc_string_t path;
-    amxb_bus_ctx_t* ctx;
-    const char* if_alias = NULL;
-
-    amxc_var_init(&ret);
-    amxc_string_init(&path, 0);
-
-    when_null_trace(interface, exit, ERROR, "No interface given to get the Alias.");
-
-    amxc_string_setf(&path, "%sAlias", interface);
-    ctx = amxb_be_who_has("IP.");
-
-    if(amxb_get(ctx, amxc_string_get(&path, 0), 0, &ret, 3) == AMXB_STATUS_OK) {
-        if_alias = GETP_CHAR(&ret, "0.0.Alias");
-    }
-exit:
-    amxc_string_clean(&path);
-    amxc_var_clean(&ret);
-    return if_alias;
-}
-
-/**
- * @brief
- * Check if the interface path given exist in the data model.
- *
- * @param interface IP.Interface object path.
- * @return uint32_t 0 if the IP.Interface object exist.
- */
-uint32_t dm_mngr_pool_interface_matches(const char* interface) {
-    uint32_t result = 1;
-    amxd_object_t* pools = amxd_dm_findf(dhcp6_get_dm(), "DHCPv6Server.Pool.");
-    amxc_llist_t matches;
-
-    amxc_llist_init(&matches);
-
-    amxd_object_resolve_pathf(pools, &matches, ".[Interface=='%s'].*", interface);
-    result = amxc_llist_size(&matches);
-    amxc_llist_clean(&matches, amxc_string_list_it_free);
-    return result;
-}
-
-/**
- * @brief
  * Set the alias parameter to be compatible with uci alias.
  *
  * @param params The htable variant with an Alias filed to be changed.
@@ -292,7 +242,6 @@ amxd_status_t sync_pool_status(amxd_object_t* pool) {
                                    &data,
                                    &ret);
     info->flags.bit.serv_ok = status == amxd_status_ok;
-
     if(enable && info->flags.bit.serv_ok && info->flags.bit.firewall_up) {
         amxd_trans_set_value(cstring_t, &trans, "Status", "Enabled");
     } else {

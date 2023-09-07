@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2023 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2022 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -59,16 +59,44 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
+#if !defined(__MOCK_DNS_H__)
+#define __MOCK_DNS_H__
 
-#ifndef __TEST_HOST_H__
-#define __TEST_HOST_H__
+#ifdef __cplusplus
+extern "C"
+{
+#endif
+#include <setjmp.h>
+#include <stdarg.h>
+#include <stdbool.h>
+#include <cmocka.h>
 
-int test_host_setup(void** state);
-int test_host_teardown(void** state);
+#include <amxc/amxc.h>
+#include <amxp/amxp.h>
+#include <amxd/amxd_types.h>
+#include <amxb/amxb.h>
+#include <amxm/amxm.h>
+#include <debug/sahtrace.h>
+#include <debug/sahtrace_macros.h>
 
-void test_add_option_39_client_fqdn(void** state);
-void test_add_option_39_ipaddress_changes(void** state);
-void test_add_option_39_active_changes(void** state);
-void test_remove_option_39_client_fqdn(void** state);
+int host_equal_check(const LargestIntegralType value, const LargestIntegralType check_value_data);
 
-#endif // __TEST_HOST_H__
+void set_expected_dns_set_arg(amxc_var_t* expected_arg, const char* intf, const char* ip, bool update);
+void set_expected_dns_remove_arg(amxc_var_t* expected_arg);
+
+
+amxd_status_t _SetHost(amxd_object_t* object,
+                       amxd_function_t* func,
+                       amxc_var_t* args,
+                       amxc_var_t* ret);
+
+amxd_status_t _RemoveHost(amxd_object_t* object,
+                          amxd_function_t* func,
+                          amxc_var_t* args,
+                          amxc_var_t* ret);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif // __MOCK_DNS_H__

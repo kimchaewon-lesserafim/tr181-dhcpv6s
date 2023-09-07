@@ -213,9 +213,11 @@ void server_info_clear(server_info_t* info) {
     when_null_trace(info, exit, WARNING, "Info given is null");
     if(info->q_prefix != NULL) {
         netmodel_closeQuery(info->q_prefix);
+        info->q_prefix = NULL;
     }
     if(info->q_name != NULL) {
         netmodel_closeQuery(info->q_name);
+        info->q_name = NULL;
     }
     if(info->obj != NULL) {
         info->obj->priv = NULL;
@@ -244,8 +246,8 @@ void server_info_disable(amxd_object_t* obj) {
     SAH_TRACEZ_INFO(ME, "Disabling NetModel query subscription.");
 
     when_null_trace(obj, exit, ERROR, "No pool object given.");
-    when_null_trace(obj->priv, exit, ERROR, "Cannot get the private server info from pool object.");
     info = (server_info_t*) obj->priv;
+    when_null_trace(info, exit, ERROR, "Cannot get the private server info from pool object.");
 
     if(info->q_prefix != NULL) {
         netmodel_closeQuery(info->q_prefix);
@@ -293,7 +295,15 @@ static void server_info_open_queries(amxd_object_t* obj) {
     if(info->q_prefix != NULL) {
         netmodel_closeQuery(info->q_prefix);
         info->q_prefix = NULL;
+        info->flags.bit.have_prefix = 0;
     }
+
+    if(info->q_name != NULL) {
+        netmodel_closeQuery(info->q_name);
+        info->q_name = NULL;
+        info->flags.bit.intf_exist = 0;
+    }
+
     info->q_prefix = netmodel_openQuery_getIPv6Prefixes((const char*) info->intf_path,
                                                         "dhcp6s-manager",
                                                         NULL,
@@ -304,10 +314,6 @@ static void server_info_open_queries(amxd_object_t* obj) {
         SAH_TRACEZ_ERROR(ME, "Pool[%s] failed to open ipv6prefix query", info->pool_name);
     }
 
-    if(info->q_name != NULL) {
-        netmodel_closeQuery(info->q_name);
-        info->q_name = NULL;
-    }
     info->q_name = netmodel_openQuery_getAddrs((const char*) info->intf_path,
                                                "dhcp6s-manager",
                                                "ipv6 && link",
@@ -363,6 +369,8 @@ void server_info_create(amxd_object_t* obj) {
     info->obj = obj;
     info->flags.all_flags = 0;
     info->pool_name = amxd_object_get_name(obj, AMXD_OBJECT_NAMED);
+    info->q_name = NULL;
+    info->q_prefix = NULL;
 
     amxc_string_init(&buf, 0);
     amxc_string_setf(&buf, "cpe-dhcpv6s-%s", info->pool_name);

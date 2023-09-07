@@ -211,6 +211,7 @@ void _dhcps_client_option_hostname_added(UNUSED const char* const event_name,
     amxc_var_add_key(cstring_t, &args, "Origin", "DHCPv6");
 
     dhcpoption_v6parse(&fqdn, 39, length, value_bin);
+
     domain_name = GET_ARG(&fqdn, "DomainName");
     when_str_empty_trace(GET_CHAR(domain_name, NULL), exit, ERROR, "Failed to convert DHCP option(39) Client FQDN: '%s'", value_hex);
 
@@ -265,21 +266,7 @@ void _dhcps_client_option_hostname_ipaddress_changed(UNUSED const char* const ev
                                                      const amxc_var_t* const data,
                                                      UNUSED void* const priv) {
     amxd_object_t* ipaddress_obj = amxd_dm_signal_get_object(dhcp6_get_dm(), data);
-    amxd_object_t* option_obj = amxd_object_findf(ipaddress_obj, ".^.^.Option.[Tag == 39].");
-
-    when_null(option_obj, exit);
-
-    set_host(option_obj, NULL);
-
-exit:
-    return;
-}
-
-void _dhcps_client_option_hostname_active_changed(UNUSED const char* const event_name,
-                                                  const amxc_var_t* const data,
-                                                  UNUSED void* const priv) {
-    amxd_object_t* client_obj = amxd_dm_signal_get_object(dhcp6_get_dm(), data);
-    amxd_object_t* option_obj = amxd_object_findf(client_obj, ".Option.[Tag == 39].");
+    amxd_object_t* option_obj = amxd_object_findf(ipaddress_obj, ".^.Option.[Tag == 39].");
 
     when_null(option_obj, exit);
 

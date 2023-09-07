@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2023 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -59,43 +59,45 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
+#if !defined(__TEST_COMMON_TEST_DM_H__)
+#define __TEST_COMMON_TEST_DM_H__
 
-#ifndef __COMMON_FUNCTIONS_H__
-#define __COMMON_FUNCTIONS_H__
+#ifdef __cplusplus
+extern "C"
+{
+#endif
+
+#include <stdio.h>
+
+#include "common.h"
 
 #include <amxc/amxc.h>
-#include <amxc/amxc_macros.h>
-#include <amxp/amxp.h>
-#include <amxd/amxd_dm.h>
-#include <amxo/amxo.h>
-#include <amxb/amxb_register.h>
-#include <amxb/amxb_be.h>
-#include <amxb/amxb_connect.h>
 
-void handle_events(void);
-void resolver_add_all_functions(amxo_parser_t* parser);
+int test_dm_set_param_cstring_t(const char* path, const char* param, const cstring_t value);
+int test_dm_set_param_csv_string_t(const char* path, const char* param, const csv_string_t value);
+int test_dm_set_param_bool(const char* path, const char* param, bool value);
+#define assert_dm_set_param(type, path, param, value) \
+    assert_int_equal(test_dm_set_param_ ## type(path, param, value), 0)
+#define assert_dm_set_param_and_sync(type, path, param, value) \
+    assert_int_equal(test_dm_set_param_ ## type(path, param, value), 0); \
+    amxut_bus_handle_events()
 
-int __wrap_amxb_call(amxb_bus_ctx_t* const bus_ctx,
-                     const char* object,
-                     const char* method,
-                     amxc_var_t* args,
-                     amxc_var_t* ret,
-                     int timeout);
+void assert_dm_param_equal_bool(const char* path, const char* param, bool expected, const char* const file, const int line);
+void assert_dm_param_equal_uint32_t(const char* path, const char* param, uint32_t expected, const char* const file, const int line);
+void assert_dm_param_equal_cstring_t(const char* path, const char* param, const cstring_t expected, const char* const file, const int line);
+void assert_dm_param_equal_csv_string_t(const char* path, const char* param, const csv_string_t expected, const char* const file, const int line);
+void assert_dm_param_equal_amxc_ts_t(const char* path, const char* param, const amxc_ts_t* expected, const char* const file, const int line);
+#define assert_dm_param_equal(type, path, param, value) \
+    assert_dm_param_equal_ ## type(path, param, value, __FILE__, __LINE__)
 
-int __wrap_amxm_execute_function(const char* const shared_object_name,
-                                 const char* const module_name,
-                                 const char* const func_name,
-                                 amxc_var_t* args,
-                                 amxc_var_t* ret);
+void assert_dm_null_object(const char* path);
+void assert_dm_object_exist(const char* path);
 
-int __wrap_amxm_so_open(amxm_shared_object_t** so,
-                        const char* shared_object_name,
-                        const char* const path_to_so);
+void assert_dm_add_pool_option_and_sync(const char* path, int tag, const char* value);
+void assert_dm_add_pool_and_sync(const char* path, const char* alias);
+void assert_dm_remove_pool_and_sync(const char* path, const char* alias);
+#ifdef __cplusplus
+}
+#endif
 
-int __wrap_amxb_get(amxb_bus_ctx_t* const bus_ctx,
-                    const char* object,
-                    int32_t depth,
-                    amxc_var_t* ret,
-                    int timeout);
-
-#endif // __COMMON_FUNCTIONS_H__
+#endif // __TEST_COMMON_TEST_DM_H__

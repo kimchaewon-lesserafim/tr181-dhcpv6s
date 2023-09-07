@@ -59,98 +59,19 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
+
 #include <stdlib.h>
-#include <stdio.h>
 #include <setjmp.h>
 #include <stdarg.h>
 #include <cmocka.h>
-#include <string.h>
 
-#include <amxc/amxc.h>
-#include <amxp/amxp.h>
-
-#include <amxd/amxd_dm.h>
-#include <amxd/amxd_object.h>
-#include <amxd/amxd_transaction.h>
-
-#include <amxo/amxo.h>
-
-#include "dhcp6_priv.h"
-#include "dhcp6_dm_mngr.h"
+#include "../common/common.h"
 #include "test_pool_actions.h"
-#include "../common/common_functions.h"
 
-#define DHCPV6S_ODL_DEF "../../odl/dhcpv6s-manager_definition.odl"
-
-static amxd_dm_t dm;
-static amxo_parser_t parser;
-
-int __wrap_amxb_get(UNUSED amxb_bus_ctx_t* const bus_ctx,
-                    UNUSED const char* object,
-                    UNUSED int32_t depth,
-                    amxc_var_t* ret,
-                    UNUSED int timeout) {
-    amxc_var_t obj_ht;
-    amxc_var_t values;
-    amxc_var_set_type(ret, AMXC_VAR_ID_LIST);
-    amxc_var_init(&values);
-    amxc_var_init(&obj_ht);
-    amxc_var_set_type(&values, AMXC_VAR_ID_HTABLE);
-    amxc_var_set_type(&obj_ht, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &values, "Alias", "lan");
-    amxc_var_add_key(amxc_htable_t, &obj_ht, "IP.Interface.3", amxc_var_constcast(amxc_htable_t, &values));
-    amxc_var_add(amxc_htable_t, ret, amxc_var_constcast(amxc_htable_t, &obj_ht));
-    amxc_var_clean(&values);
-    amxc_var_clean(&obj_ht);
-    return AMXB_STATUS_OK;
-}
-
-int test_setup(UNUSED void** state) {
-    amxd_object_t* root_obj = NULL;
-
-    assert_int_equal(amxd_dm_init(&dm), amxd_status_ok);
-    assert_int_equal(amxo_parser_init(&parser), 0);
-
-    root_obj = amxd_dm_get_root(&dm);
-    assert_non_null(root_obj);
-
-    resolver_add_all_functions(&parser);
-
-    assert_int_equal(amxo_parser_parse_file(&parser, DHCPV6S_ODL_DEF, root_obj), 0);
-
-    handle_events();
-    return 0;
-}
-
-int test_teardown(UNUSED void** state) {
-    amxo_resolver_import_close_all();
-    amxo_parser_clean(&parser);
-    amxd_dm_clean(&dm);
-
-    return 0;
-}
-
-void test_add_del_pool_from_dm(UNUSED void** state) {
-    amxd_trans_t trans;
-
-    assert_int_equal(_dhcp6_main(0, &dm, &parser), 0);
-
-    amxd_trans_init(&trans);
-    amxd_trans_select_pathf(&trans, "DHCPv6Server.Pool.");
-    amxd_trans_add_inst(&trans, 0, "dummypool");
-    amxd_trans_set_value(cstring_t, &trans, "Interface", "IP.Interface.3.");
-    amxd_trans_set_value(bool, &trans, "Enable", true);
-    assert_int_equal(amxd_trans_apply(&trans, &dm), amxd_status_ok);
-    handle_events();
-
-    amxd_trans_clean(&trans);
-    amxd_trans_init(&trans);
-
-    amxd_trans_select_pathf(&trans, "DHCPv6Server.Pool.");
-    amxd_trans_del_inst(&trans, 0, "dummypool");
-    assert_int_equal(amxd_trans_apply(&trans, &dm), amxd_status_ok);
-    handle_events();
-
-    assert_int_equal(_dhcp6_main(1, &dm, &parser), 0);
-    amxd_trans_clean(&trans);
+int main(void) {
+    const struct CMUnitTest tests[] = {
+        cmocka_unit_test_setup_teardown(test_pool_add, test_setup, test_teardown),
+        cmocka_unit_test_setup_teardown(test_pool_remove, test_setup, test_teardown)
+    };
+    return cmocka_run_group_tests(tests, NULL, NULL);
 }

@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2023 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -59,19 +59,19 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
-#include <stdarg.h>
+
+#include <stdlib.h>
 #include <setjmp.h>
-#include <stddef.h>
+#include <stdarg.h>
 #include <cmocka.h>
 
-#include "test_host.h"
+#include "../common/common.h"
+#include "test_methods.h"
 
 int main(void) {
     const struct CMUnitTest tests[] = {
-        cmocka_unit_test(test_add_option_39_client_fqdn),
-        cmocka_unit_test(test_add_option_39_ipaddress_changes),
-        cmocka_unit_test(test_add_option_39_active_changes),
-        cmocka_unit_test(test_remove_option_39_client_fqdn),
+        cmocka_unit_test_setup_teardown(test_set_leases, test_setup, test_teardown),
+        cmocka_unit_test_setup_teardown(test_disable_pool, test_setup, test_teardown)
     };
-    return cmocka_run_group_tests(tests, test_host_setup, test_host_teardown);
+    return cmocka_run_group_tests(tests, NULL, NULL);
 }

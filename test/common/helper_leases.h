@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2023 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -59,12 +59,19 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
+#if !defined(__TEST_COMMON_HELPER_LEASES_H__)
+#define __TEST_COMMON_HELPER_LEASES_H__
 
-#ifndef __TEST_POOL_ACTIONS_H__
-#define __TEST_POOL_ACTIONS_H__
+#ifdef __cplusplus
+extern "C"
+{
+#endif
 
-int test_setup(void** state);
-int test_teardown(void** state);
-void test_add_del_pool_from_dm(void** state);
+void send_leases_and_sync(const char* intf_name, const char* client_duid, const char* addr, const char* pref, int delta);
+void assert_leases(const char* intf_alias, int client_nb, const char* client_duid, int addr_nb, const char* addr, const char* preft, int delta);
 
-#endif // __TEST_POOL_ACTIONS_H__
+#ifdef __cplusplus
+}
+#endif
+
+#endif // __TEST_COMMON_HELPER_LEASES_H__

@@ -1,6 +1,8 @@
 /****************************************************************************
 **
-** Copyright (c) 2021 SoftAtHome
+** SPDX-License-Identifier: BSD-2-Clause-Patent
+**
+** SPDX-FileCopyrightText: Copyright (c) 2022 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -57,43 +59,43 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
-
-#if !defined(__MOCK_NETMODEL_H__)
-#define __MOCK_NETMODEL_H__
+#include <stdio.h>
+#include <stdarg.h>
+#include <setjmp.h>
+#include <stddef.h>
+#include <cmocka.h>
 
 #include <amxc/amxc.h>
 #include <amxc/amxc_macros.h>
-#include "netmodel/client.h"
+#include <amxp/amxp.h>
+#include <amxd/amxd_types.h>
+#include <amxb/amxb.h>
 
-netmodel_query_t* __wrap_netmodel_openQuery_getAddrs(const char* intf,
-                                                     const char* subscriber,
-                                                     const char* flag,
-                                                     const char* traverse,
-                                                     amxp_slot_fn_t handler,
-                                                     void* userdata);
+#if !defined(__MOCK_AMXB_H__)
+#define __MOCK_AMXB_H__
 
-netmodel_query_t* __wrap_netmodel_openQuery_getIPv6Prefixes(const char* intf,
-                                                            const char* subscriber,
-                                                            const char* flag,
-                                                            const char* traverse,
-                                                            amxp_slot_fn_t handler,
-                                                            void* userdata);
+#ifdef __cplusplus
+extern "C"
+{
+#endif
+// wrapper
+amxb_bus_ctx_t* __wrap_amxb_be_who_has(const char* path);
 
-netmodel_query_t* __wrap_netmodel_openQuery_getFirstParameter(const char* intf,
-                                                              const char* subscriber,
-                                                              const char* param_name,
-                                                              UNUSED const char* flag,
-                                                              const char* traverse,
-                                                              amxp_slot_fn_t handler,
-                                                              void* userdata);
+int __wrap_amxb_get(amxb_bus_ctx_t* const bus_ctx,
+                    const char* object,
+                    int32_t depth,
+                    amxc_var_t* ret,
+                    int timeout);
 
-bool __wrap_netmodel_hasFlag(const char* intf,
-                             const char* flag,
-                             const char* condition,
-                             const char* traverse);
+int __wrap_amxb_call(amxb_bus_ctx_t* const bus_ctx,
+                     const char* object,
+                     const char* method,
+                     amxc_var_t* args,
+                     amxc_var_t* ret,
+                     int timeout);
 
-void __wrap_netmodel_closeQuery(netmodel_query_t* query);
+#ifdef __cplusplus
+}
+#endif
 
-bool __wrap_netmodel_initialize(void);
-
-#endif // __MOCK_NETMODEL_H__
+#endif // __MOCK_AMXB_H__

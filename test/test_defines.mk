@@ -1,13 +1,14 @@
 MACHINE = $(shell $(CC) -dumpmachine)
 
 SRCDIR = $(realpath ../../src)
-SRVSRCDIR = $(realpath ../../src/server)
 OBJDIR = $(realpath ../../output/$(MACHINE)/coverage)
-INCDIR = $(realpath ../../include_priv)  $(realpath ../common)
-MOCK_SRCDIR = $(realpath ../common/)
+INCDIR = $(realpath ../../include_priv)  
+COMMON_SRCDIR = $(realpath ../common/)
+MOCK_SRCDIR = $(realpath ../mocks/)
 
 HEADERS = $(wildcard $(INCDIR)/*.h)
 SOURCES = $(wildcard $(SRCDIR)/*.c)
+SOURCES += $(wildcard $(COMMON_SRCDIR)/*.c)
 SOURCES += $(wildcard $(MOCK_SRCDIR)/*.c)
 
 CFLAGS += -Werror -Wall -Wextra -Wno-attributes\
@@ -20,5 +21,5 @@ CFLAGS += -Werror -Wall -Wextra -Wno-attributes\
 
 LDFLAGS += -fkeep-inline-functions -fkeep-static-functions \
 		   $(shell pkg-config --libs cmocka) \
-		   -lamxc -lamxp -lamxd -lamxb -lamxo -lamxm \
+		   -lamxc -lamxp -lamxd -lamxb -lamxo -lamxm -lamxut \
 		   -lsahtrace -ldl -lpthread -lnetmodel -ldhcpoptions

@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2022 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -59,17 +59,73 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
-
+#include <string.h>
 #include <stdlib.h>
-#include <setjmp.h>
-#include <stdarg.h>
-#include <cmocka.h>
+#include <stdio.h>
 
-#include "test_pool_events.h"
+#include <amxc/amxc_macros.h>
 
-int main(void) {
-    const struct CMUnitTest tests[] = {
-        cmocka_unit_test(test_update_pool_from_dm)
-    };
-    return cmocka_run_group_tests(tests, test_setup, test_teardown);
+#include "mock_dns.h"
+
+
+#define COMPARE(DBG, VAL_A, VAL_B) do { \
+        amxc_var_t* a = (amxc_var_t*) VAL_A; \
+        amxc_var_t* b = (amxc_var_t*) VAL_B; \
+        int result = -1; \
+        print_message("<" DBG " from plugin>\n"); \
+        amxc_var_dump(a, 1); \
+        print_message("<" DBG " from unit test>\n"); \
+        amxc_var_dump(b, 1); \
+        if((amxc_var_compare(a, b, &result) != 0) || \
+           (result != 0)) { \
+            return 0; \
+        } \
+} while(0);
+
+//helper
+
+int host_equal_check(const LargestIntegralType value, const LargestIntegralType check_value_data) {
+    COMPARE("dns host", value, check_value_data);
+    return 1;
+}
+
+void set_expected_dns_set_arg(amxc_var_t* expected_args, const char* intf, const char* ip, bool update) {
+    amxc_var_init(expected_args);
+    amxc_var_set_type(expected_args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(bool, expected_args, "Enable", true);
+    amxc_var_add_key(bool, expected_args, "Exclusive", true);
+    amxc_var_add_key(cstring_t, expected_args, "IPAddresses", ip);
+    amxc_var_add_key(cstring_t, expected_args, "Interface", intf);
+    if(update) {
+        amxc_var_add_key(cstring_t, expected_args, "Alias", "host-1");
+    } else {
+        amxc_var_add_key(cstring_t, expected_args, "Name", "boris-ThinkPad-13-2nd-Gen");
+        amxc_var_add_key(cstring_t, expected_args, "Origin", "DHCPv6");
+    }
+    return;
+}
+
+void set_expected_dns_remove_arg(amxc_var_t* expected_args) {
+    amxc_var_init(expected_args);
+    amxc_var_set_type(expected_args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, expected_args, "Alias", "host-1");
+    return;
+}
+
+// mock function
+amxd_status_t _SetHost(UNUSED amxd_object_t* object,
+                       UNUSED amxd_function_t* func,
+                       amxc_var_t* args,
+                       amxc_var_t* ret) {
+    check_expected(args);
+    amxc_var_set(cstring_t, ret, "host-1"); // return Alias
+    return amxd_status_ok;
+}
+
+amxd_status_t _RemoveHost(UNUSED amxd_object_t* object,
+                          UNUSED amxd_function_t* func,
+                          amxc_var_t* args,
+                          UNUSED amxc_var_t* ret) {
+    check_expected(args);
+    return amxd_status_ok;
 }

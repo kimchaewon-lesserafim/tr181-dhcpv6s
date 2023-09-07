@@ -64,6 +64,8 @@
 #include "dhcp6_server_info.h"
 #include "firewall_utility.h"
 
+amxm_module_t* mod = NULL;
+
 /**
  * @brief
  * Load a list of controller
@@ -135,19 +137,36 @@ exit:
 int dhcp6s_dm_mngr_init(void) {
     int retval = 1;
     amxm_shared_object_t* so = amxm_get_so("self");
-    amxm_module_t* mod = NULL;
-
     when_null_trace(so, exit, ERROR, "Unable to get shared object.");
-
     when_failed(amxm_module_register(&mod, so, MOD_DM_MNGR), exit);
-
     amxm_module_add_function(mod, "set-leases", dm_mngr_set_leases);
 
     when_false_trace(netmodel_initialize(), exit, ERROR, "Failed to init netmodel");
-
     retval = dm_mngr_load_controllers();
     when_failed_trace(retval, exit, ERROR, "Unable to load controllers.");
+exit:
+    return retval;
+}
 
+/**
+ * @brief
+ * Clean DHCPv6 manager.
+ *
+ * @return int 0 when cleaningis successfull.
+ */
+int dhcp6s_dm_mngr_clean(void) {
+    int retval = 1;
+    amxd_object_t* pools = amxd_dm_findf(dhcp6_get_dm(), "DHCPv6Server.Pool.");
+
+    when_null_trace(pools, exit, ERROR, "Unable to clean dhcpv6 server");
+    amxd_object_for_each(instance, it, pools) {
+        amxd_object_t* inst = amxc_container_of(it, amxd_object_t, it);
+        server_info_t* info = NULL;
+        when_null(inst, exit);
+        info = (server_info_t*) inst->priv;
+        server_info_clear(info);
+    }
+    amxm_module_deregister(&mod);
 exit:
     return retval;
 }

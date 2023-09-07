@@ -59,68 +59,12 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
-#include <stdlib.h>
-#include <setjmp.h>
-#include <stdarg.h>
-#include <cmocka.h>
 
-#include "dm_dhcp6.h"
+#ifndef __TEST_POOL_EVENTS_H__
+#define __TEST_POOL_EVENTS_H__
 
-#include "../common/common_functions.h"
+void test_pool_enable(void** state);
+void test_pool_interface(void** state);
+void test_pool_options(void** state);
 
-// 'empty' replacements for functions in mod-dmext.so
-static int _matches_regexp(void) {
-    return AMXB_STATUS_OK;
-}
-static int _is_valid_ipv6(void) {
-    return AMXB_STATUS_OK;
-}
-
-void handle_events(void) {
-    while(amxp_signal_read() == 0) {
-    }
-}
-
-void resolver_add_all_functions(amxo_parser_t* parser) {
-    assert_int_equal(amxo_resolver_ftab_add(parser, "dhcpv6s_pool_added",
-                                            AMXO_FUNC(_dhcpv6s_pool_added)), 0);
-    assert_int_equal(amxo_resolver_ftab_add(parser, "dhcpv6s_pool_changed",
-                                            AMXO_FUNC(_dhcpv6s_pool_changed)), 0);
-    assert_int_equal(amxo_resolver_ftab_add(parser, "dhcpv6s_interface_changed",
-                                            AMXO_FUNC(_dhcpv6s_interface_changed)), 0);
-    assert_int_equal(amxo_resolver_ftab_add(parser, "dhcpv6s_option_add_or_remove",
-                                            AMXO_FUNC(_dhcpv6s_option_add_or_remove)), 0);
-    assert_int_equal(amxo_resolver_ftab_add(parser, "dhcpv6s_option_changed",
-                                            AMXO_FUNC(_dhcpv6s_option_changed)), 0);
-    assert_int_equal(amxo_resolver_ftab_add(parser, "dhcp6_remove_pool",
-                                            AMXO_FUNC(_dhcp6_remove_pool)), 0);
-    assert_int_equal(amxo_resolver_ftab_add(parser, "check_is_empty_or_in",
-                                            AMXO_FUNC(_check_is_empty_or_in)), 0);
-    assert_int_equal(amxo_resolver_ftab_add(parser, "matches_regexp",
-                                            AMXO_FUNC(_matches_regexp)), 0);
-    assert_int_equal(amxo_resolver_ftab_add(parser, "is_valid_ipv6",
-                                            AMXO_FUNC(_is_valid_ipv6)), 0);
-}
-
-int __wrap_amxb_call(UNUSED amxb_bus_ctx_t* const bus_ctx,
-                     UNUSED const char* object,
-                     UNUSED const char* method,
-                     UNUSED amxc_var_t* args,
-                     UNUSED amxc_var_t* ret,
-                     UNUSED int timeout) {
-    return 0;
-}
-
-int __wrap_amxm_execute_function(UNUSED const char* const shared_object_name,
-                                 UNUSED const char* const module_name,
-                                 UNUSED const char* const func_name,
-                                 UNUSED amxc_var_t* args,
-                                 UNUSED amxc_var_t* ret) {
-    return 0;
-}
-
-int __wrap_amxm_so_open(UNUSED amxm_shared_object_t** so,
-                        UNUSED const char* shared_object_name,
-                        UNUSED const char* const path_to_so) {
-    return 0;
-}
+#endif // __TEST_POOL_EVENTS_H__
