@@ -36,8 +36,9 @@
 
     %global mod-path = "/usr/lib/amx/${name}/modules";
 
-    %global pcm_svc_config = {
-        "Objects" = "DHCPv6Server"
+    pcm_svc_config = {
+        "Objects" = "DHCPv6Server",
+        "BackupFiles" = "dhcpv6s-manager"
     };
 
     definition_file = "dhcpv6s-manager_definition.odl";
@@ -52,7 +53,6 @@ import "${name}.so" as "${name}";
 import "mod-dmext.so";
 
 include "${definition_file}";
-#include "mod_pcm_svc.odl";
 #include "mod_sahtrace.odl";
 
 %define {
@@ -62,4 +62,5 @@ include "${definition_file}";
 %populate {
     //on event "*" call print_event;
 }
+#include "mod_pcm_svc.odl";
 
