@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.15.1 - 2023-09-07(10:17:22 +0000)
+
+### Fixes
+
+- [dhcvpv6-manager] memleak on 0.7.0
+
 ## Release v0.15.0 - 2023-07-17(12:26:15 +0000)
 
 ### New
