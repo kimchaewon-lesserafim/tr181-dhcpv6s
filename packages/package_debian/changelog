@@ -1,3 +1,9 @@
+dhcpv6s-manager (0.16.0) unstable; urgency=medium
+
+  * [amxrt][no-root-user][capability drop] tr181-dhcpv6s plugin must be adapted to run as non-root and lmited capabilities
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 29 Sep 2023 11:36:26 +0000
+
 dhcpv6s-manager (0.15.2) unstable; urgency=medium
 
   * [tr181-pcm] All the plugins that are register to PCM should set the pcm_svc_config

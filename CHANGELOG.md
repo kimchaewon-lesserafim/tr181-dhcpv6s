@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.16.0 - 2023-09-29(11:36:25 +0000)
+
+### New
+
+- [amxrt][no-root-user][capability drop] tr181-dhcpv6s plugin must be adapted to run as non-root and lmited capabilities
+
 ## Release v0.15.2 - 2023-09-09(06:39:49 +0000)
 
 ### Fixes
