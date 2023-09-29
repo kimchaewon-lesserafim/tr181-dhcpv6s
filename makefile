@@ -21,11 +21,13 @@ endef
 # targets
 all:
 	$(MAKE) -C src all
+	$(MAKE) -C odl all
 	$(MAKE) -C mod-dhcpv6s-uci/src all
 	$(MAKE) -C mod-dhcpv6s-odhcpd/src all
 
 clean:
 	$(MAKE) -C src clean
+	$(MAKE) -C odl clean
 	$(MAKE) -C mod-dhcpv6s-uci/src clean
 	$(MAKE) -C mod-dhcpv6s-odhcpd/src clean
 	$(MAKE) -C test clean

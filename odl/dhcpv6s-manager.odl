@@ -54,6 +54,7 @@ import "mod-dmext.so";
 
 include "${definition_file}";
 #include "mod_sahtrace.odl";
+#include "dhcpv6s-manager_caps.odl";
 
 %define {
     entry-point dhcpv6s-manager.dhcp6_main;
