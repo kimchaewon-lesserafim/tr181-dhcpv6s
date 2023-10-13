@@ -1,3 +1,5 @@
+#include "mod_sahtrace.odl";
+
 %config {
     name = "dhcpv6s-manager";
     storage-type = "odl";
@@ -25,13 +27,13 @@
 
     sahtrace = {
         type = "syslog",
-        level = 200
+        level = "${default_log_level}"
     };
     trace-zones = {
-        "dhcpv6s" = 200,
-        "dhcpv6s_uci" = 200,
-        "ubus_uci" = 200,
-        "fwl" = 200
+        "dhcpv6s" = "${default_trace_zone_level}",
+        "dhcpv6s_uci" = "${default_trace_zone_level}",
+        "ubus_uci" = "${default_trace_zone_level}",
+        "fwl" = "${default_trace_zone_level}"
     };
 
     %global mod-path = "/usr/lib/amx/${name}/modules";
@@ -53,7 +55,6 @@ import "${name}.so" as "${name}";
 import "mod-dmext.so";
 
 include "${definition_file}";
-#include "mod_sahtrace.odl";
 #include "dhcpv6s-manager_caps.odl";
 
 %define {
