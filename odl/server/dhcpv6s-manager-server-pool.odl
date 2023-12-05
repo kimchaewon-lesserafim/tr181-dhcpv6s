@@ -280,6 +280,57 @@
             %persistent uint32 IAPDAddLength;
 
             /**
+             * DHCPv6.Server.Pool.${prefix_}IANAConfig.
+             *
+             * @version 1.0
+             */
+             %persistent object '${prefix_}IANAConfig' {
+                /**
+                * First IPv6 Address of the Pool
+                *
+                * @version 1.0
+                * type: string(15)
+                */
+                %persistent string MinAddress = "" {
+                    on action validate call is_valid_ipv6;
+                    userflags %usersetting;
+                }
+
+                /**
+                * Last IPv6 Address of the Pool
+                *
+                * @version 1.0
+                * type: string(15)
+                */
+                %persistent string MaxAddress = "" {
+                    on action validate call is_valid_ipv6;
+                    userflags %usersetting;
+                }
+
+                /**
+                * Lease time in seconds for the clients
+                * A value of -1 means infinite
+                *
+                * @version 1.0
+                * type: int32
+                */
+                %persistent int32 LeaseTime = 3600 {
+                    userflags %usersetting;
+                }
+
+                /**
+                * Unique integer number indicating the subnet ID
+                * A value of -1 means infinite
+                *
+                * @version 1.0
+                * type: int32
+                */
+                %persistent int32 SubnetID {
+                    userflags %usersetting;
+                } 
+             }
+
+            /**
              * DHCPv6.Server.Pool.Client from TR-181 datamodel 2.12
              *
              * @version 1.0

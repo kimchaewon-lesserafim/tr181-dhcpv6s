@@ -4,6 +4,7 @@
     name = "dhcpv6s-manager";
     storage-type = "odl";
     storage-path = "${rw_data_path}/${name}";
+    prefix_ = "X_PRPL-COM_";
 
     import-dirs = [
        ".",
