@@ -1,3 +1,9 @@
+dhcpv6s-manager (0.17.0) unstable; urgency=medium
+
+  * [DHCPv6] IP Start, End range and least Time TR181 Data models are not available: part 1, provide DataModel
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 05 Dec 2023 12:20:01 +0000
+
 dhcpv6s-manager (0.16.1) unstable; urgency=medium
 
   *  All applications using sahtrace logs should use default log levels

@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.17.0 - 2023-12-05(12:20:01 +0000)
+
+### New
+
+- [DHCPv6] IP Start, End range and least Time TR181 Data models are not available: part 1, provide DataModel
+
 ## Release v0.16.1 - 2023-10-13(14:12:44 +0000)
 
 ### Changes
