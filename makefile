@@ -33,8 +33,10 @@ clean:
 	$(MAKE) -C test clean
 
 install: all
-	$(INSTALL) -d -m 0755 $(DEST)//etc/amx/$(COMPONENT)
-	$(foreach odl,$(wildcard odl/*.odl), $(INSTALL) -D -p -m 0644 $(odl) $(DEST)/etc/amx/$(COMPONENT)/;)
+	$(INSTALL) -D -p -m 0644 odl/dhcpv6s-manager_definition.odl $(DEST)/etc/amx/$(COMPONENT)/dhcpv6s-manager_definition.odl
+	$(INSTALL) -D -p -m 0644 odl/dhcpv6s-manager_caps.odl.m4 $(DEST)/etc/amx/$(COMPONENT)/dhcpv6s-manager_caps.odl.m4
+	$(INSTALL) -D -p -m 0644 odl/dhcpv6s-manager.odl $(DEST)/etc/amx/$(COMPONENT)/dhcpv6s-manager.odl
+	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_mapping.odl $(DEST)/etc/amx/tr181-device/defaults.d/01_device-dhcpv6-server_mapping.odl
 	$(INSTALL) -d -m 0755 $(DEST)//etc/amx/$(COMPONENT)/server
 	$(foreach odl,$(wildcard odl/server/*.odl), $(INSTALL) -D -p -m 0644 $(odl) $(DEST)/etc/amx/$(COMPONENT)/server/;)
 	$(INSTALL) -d -m 0755 $(DEST)//etc/amx/$(COMPONENT)/defaults.d
@@ -49,8 +51,10 @@ install: all
 	$(INSTALL) -D -p -m 0755 scripts/$(COMPONENT).sh $(DEST)$(INITDIR)/$(COMPONENT)
 
 package: all
-	$(INSTALL) -d -m 0755 $(PKGDIR)//etc/amx/$(COMPONENT)
-	$(INSTALL) -D -p -m 0644 odl/*.odl $(PKGDIR)/etc/amx/$(COMPONENT)/
+	$(INSTALL) -D -p -m 0644 odl/dhcpv6s-manager_definition.odl $(PKGDIR)/etc/amx/$(COMPONENT)/dhcpv6s-manager_definition.odl
+	$(INSTALL) -D -p -m 0644 odl/dhcpv6s-manager_caps.odl.m4 $(PKGDIR)/etc/amx/$(COMPONENT)/dhcpv6s-manager_caps.odl.m4
+	$(INSTALL) -D -p -m 0644 odl/dhcpv6s-manager.odl $(PKGDIR)/etc/amx/$(COMPONENT)/dhcpv6s-manager.odl
+	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_mapping.odl $(PKGDIR)/etc/amx/tr181-device/defaults.d/01_device-dhcpv6-server_mapping.odl
 	$(INSTALL) -d -m 0755 $(PKGDIR)//etc/amx/$(COMPONENT)/server
 	$(INSTALL) -D -p -m 0644 odl/server/*.odl $(PKGDIR)/etc/amx/$(COMPONENT)/server/
 	$(INSTALL) -d -m 0755 $(PKGDIR)//etc/amx/$(COMPONENT)/defaults.d
@@ -58,6 +62,7 @@ package: all
 	$(INSTALL) -D -p -m 0660 acl/admin/$(COMPONENT).json $(PKGDIR)$(ACLDIR)/admin/$(COMPONENT).json
 	$(INSTALL) -D -p -m 0660 acl/cwmp/$(COMPONENT).json $(PKGDIR)$(ACLDIR)/cwmp/$(COMPONENT).json
 	$(INSTALL) -d -m 0755 $(PKGDIR)$(BINDIR)
+	rm -f $(PKGDIR)$(BINDIR)/$(COMPONENT)
 	ln -sfr $(PKGDIR)/usr/bin/amxrt $(PKGDIR)$(BINDIR)/$(COMPONENT)
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/$(COMPONENT).so $(PKGDIR)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod-dhcpv6s-uci.so $(PKGDIR)/usr/lib/amx/$(COMPONENT)/modules/mod-dhcpv6s-uci.so
@@ -73,12 +78,7 @@ changelog:
 doc:
 	$(MAKE) -C doc doc
 
-	# expand/substitute source wildcard instead of using destination directory: the destination directory can contain files from another artifact not intended for pcb_docgen use
-	$(eval ODLFILES += $(wildcard odl/*.odl))
-	# expand/substitute source wildcard instead of using destination directory: the destination directory can contain files from another artifact not intended for pcb_docgen use
-	$(eval ODLFILES += $(wildcard odl/server/*.odl))
-	# expand/substitute source wildcard instead of using destination directory: the destination directory can contain files from another artifact not intended for pcb_docgen use
-	$(eval ODLFILES += $(wildcard odl/defaults.d/*.odl))
+	$(eval ODLFILES += odl/dhcpv6s-manager_definition.odl)
 
 	mkdir -p output/xml
 	mkdir -p output/html
