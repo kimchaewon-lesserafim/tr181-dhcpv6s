@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.19.0 - 2024-02-02(13:06:23 +0000)
+
+### New
+
+- CLONE - [IPv6][Server]DHCPv6 Option 23 announced on LAN is only LLA iso GUA+LLA
+
 ## Release v0.18.0 - 2024-01-17(09:33:08 +0000)
 
 ### New
