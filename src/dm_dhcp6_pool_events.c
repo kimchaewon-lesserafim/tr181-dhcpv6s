@@ -194,7 +194,6 @@ void _dhcpv6s_option_add_or_remove(UNUSED const char* const event_name,
     when_null_trace(info, exit, ERROR, "DHCPv6 pool private data is NULL");
 
     if((info->flags.bit.enable == 1) && enabled) {
-        SAH_TRACEZ_ERROR(ME, "BGO: syncing DHCPv6 pool status");
         when_failed_trace(sync_pool_status(pool), exit, ERROR, "Failed to sync DHCPv6 pool status");
     }
 exit:
@@ -224,6 +223,38 @@ void _dhcpv6s_option_changed(UNUSED const char* const event_name,
         when_failed_trace(sync_pool_status(pool), exit, ERROR, "Failed to update DHCPv6 pool status");
     }
 
+exit:
+    return;
+}
+
+void _dhcpv6s_pool_option_23_changed(UNUSED const char* const event_name,
+                                     const amxc_var_t* const event_data,
+                                     UNUSED void* const priv) {
+    amxd_object_t* dns = NULL;
+    amxd_object_t* pool = NULL;
+
+    dns = amxd_dm_signal_get_object(dhcp6_get_dm(), event_data);
+    when_null_trace(dns, exit, ERROR, "Cannot get DNS DHCPv6 pool object.");
+
+    pool = amxd_object_get_parent(dns);
+
+    option_23_info_update(pool, dns);
+exit:
+    return;
+}
+
+void _dhcpv6s_pool_option_23_interface(UNUSED const char* const event_name,
+                                       const amxc_var_t* const event_data,
+                                       UNUSED void* const priv) {
+    amxd_object_t* dns = NULL;
+    amxd_object_t* pool = NULL;
+
+    pool = amxd_dm_signal_get_object(dhcp6_get_dm(), event_data);
+    when_null_trace(pool, exit, ERROR, "Cannot get DHCPv6 pool object.");
+
+    dns = amxd_object_findf(pool, ".%sDNS.", GET_CHAR(amxo_parser_get_config(dhcp6_get_parser(), "prefix_"), NULL));
+
+    option_23_info_update(pool, dns);
 exit:
     return;
 }

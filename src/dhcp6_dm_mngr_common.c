@@ -100,63 +100,6 @@ exit:
 
 /**
  * @brief
- * Fill the buffer with a list of DNS server IP.
- *
- * /!\ for now, only the lan IPv6 addresses are given /!\
- *
- * @param buffer Buffer to fill with DNS IP.
- */
-static void get_dns_servers(amxc_var_t* buffer, server_info_t* info) {
-    amxc_var_t* lan6_addr = NULL;
-    when_null_trace(buffer, exit, ERROR, "Buffer not initialised.");
-    when_null_trace(info, exit, ERROR, "Private server info not given.");
-
-    amxc_var_set_type(buffer, AMXC_VAR_ID_LIST);
-
-    lan6_addr = netmodel_getAddrs(info->intf_path, "ipv6", netmodel_traverse_down);
-    when_null_trace(lan6_addr, exit, WARNING, "No IPv6 NTP Server provided (address null).");
-
-    amxc_var_for_each(addr, lan6_addr) {
-        amxc_var_add(cstring_t, buffer, GET_CHAR(addr, "Address"));
-    }
-    amxc_var_delete(&lan6_addr);
-exit:
-    return;
-}
-
-/**
- * @brief
- * Fill the buffer with a list of NTP server IP.
- *
- * /!\ NTP server not yet imported on odhcpd /!\
- * actual version : 6594c6b182a9065570316cf3a7a6a72a7afda150
- * version needed : 860ca900e41c5d0f98cc85e67b39977f6f2cb355
- *
- * /!\ for now, only the lan IPv6 addresses are given /!\
- *
- * @param buffer Buffer to fill with NTP IP.
- */
-static void get_ntp_servers(amxc_var_t* buffer, server_info_t* info) {
-    amxc_var_t* lan6_addr = NULL;
-
-    when_null_trace(buffer, exit, ERROR, "Buffer not initialised.");
-    when_null_trace(info, exit, ERROR, "Private server info not given.");
-
-    amxc_var_set_type(buffer, AMXC_VAR_ID_LIST);
-
-    lan6_addr = netmodel_getAddrs(info->intf_path, "ipv6", netmodel_traverse_down);
-    when_null_trace(lan6_addr, exit, WARNING, "No IPv6 NTP Server provided (address null).");
-
-    amxc_var_for_each(addr, lan6_addr) {
-        amxc_var_add(cstring_t, buffer, GET_CHAR(addr, "Address"));
-    }
-    amxc_var_delete(&lan6_addr);
-exit:
-    return;
-}
-
-/**
- * @brief
  * Fill the data variable with the dhcpv6 pool server's data to be usable by the controller.
  *
  * @param data Data to be filled for the controller.
@@ -166,8 +109,6 @@ exit:
 static amxd_status_t fill_data_for_controller(amxc_var_t* data, server_info_t* info) {
     amxd_status_t status = amxd_status_unknown_error;
     amxc_var_t* params = NULL;
-    amxc_var_t* dns_list = NULL;
-    amxc_var_t* ntp_list = NULL;
     amxc_var_t* opt_var = NULL;
 
     when_null_trace(data, exit, ERROR, "No data to be filled for the controller.");
@@ -181,10 +122,6 @@ static amxd_status_t fill_data_for_controller(amxc_var_t* data, server_info_t* i
     when_failed_trace(status, exit, ERROR, "Unable to set alias.");
     amxc_var_add_key(cstring_t, params, "Interface", info->intf_path);
     amxc_var_add_key(cstring_t, params, "InterfaceName", info->intf_name);
-    dns_list = amxc_var_add_key(amxc_llist_t, params, "DNS", NULL);
-    get_dns_servers(dns_list, info);
-    ntp_list = amxc_var_add_key(amxc_llist_t, params, "NTP", NULL);
-    get_ntp_servers(ntp_list, info);
 
     opt_var = amxc_var_add_key(amxc_llist_t, params, "Option", NULL);
     amxd_object_for_each(instance, it, amxd_object_findf(info->obj, ".Option.")) {

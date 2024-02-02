@@ -137,3 +137,18 @@ void test_pool_options(UNUSED void** state) {
     assert_dm_set_param_and_sync(cstring_t, "DHCPv6Server.Pool.lan.Option.cpe-Option-1.", "Value", "test-value-2");
     assert_dm_param_equal(cstring_t, "DHCPv6Server.Pool.lan.Option.cpe-Option-1.", "Value", "test-value-2");
 }
+
+void test_pool_helper_option_23(UNUSED void** state) {
+    assert_dm_param_equal(bool, "DHCPv6Server.Pool.lan.", "Enable", true);
+    assert_dm_param_equal(cstring_t, "DHCPv6Server.Pool.lan.", "Status", "Enabled");
+
+    expect_amxm_execute_function_module_nb("enable-pool", 1);
+    assert_dm_set_param_and_sync(cstring_t, "DHCPv6Server.Pool.lan.DNS.", "DNSMode", "LLA,GUA");
+
+    assert_dm_param_equal(cstring_t, "DHCPv6Server.Pool.lan.DNS.", "DNSServers", "fe80::01,2102::65");
+    assert_dm_param_equal(cstring_t, "DHCPv6Server.Pool.lan.Option.[Tag == 23].", "Value", "fe80000000000000000000000000000121020000000000000000000000000065");
+
+    assert_dm_set_param_and_sync(cstring_t, "DHCPv6Server.Pool.lan.DNS.", "DNSMode", "");
+    assert_dm_param_equal(cstring_t, "DHCPv6Server.Pool.lan.DNS.", "DNSServers", "fe80::01,2102::65");
+    assert_dm_param_equal(cstring_t, "DHCPv6Server.Pool.lan.Option.[Tag == 23].", "Value", "fe80000000000000000000000000000121020000000000000000000000000065");
+}

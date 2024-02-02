@@ -121,13 +121,25 @@ netmodel_query_t* __wrap_netmodel_openQuery_getAddrs(const char* intf,
 
     assert_non_null(traverse);
     assert_non_null(handler);
-    assert_string_equal(subscriber, "dhcp6s-manager");
     when_false(strncmp(intf, "Device.Logical.Interface.", 25) == 0, exit);
+    printf("uin netmo addr %s \n", subscriber);
+    if(strcmp(subscriber, "lan-option_23") == 0) {
+        elem = amxc_var_add(amxc_htable_t, &data, NULL);
+        amxc_var_add_key(cstring_t, elem, "NetDevName", strncmp(intf, "Device.Logical.Interface.2", 26) == 0 ? "dummy-interface" : "dummy-interface-2");
+        amxc_var_add_key(cstring_t, elem, "Address", "fe80::01");
+        amxc_var_add_key(cstring_t, elem, "TypeFlags", "@lla");
+        elem = amxc_var_add(amxc_htable_t, &data, NULL);
+        amxc_var_add_key(cstring_t, elem, "NetDevName", strncmp(intf, "Device.Logical.Interface.2", 26) == 0 ? "dummy-interface" : "dummy-interface-2");
+        amxc_var_add_key(cstring_t, elem, "Address", "2102::65");
+        amxc_var_add_key(cstring_t, elem, "TypeFlags", "@gua");
+    } else {
+        assert_string_equal(subscriber, "dhcp6s-manager");
+        elem = amxc_var_add(amxc_htable_t, &data, NULL);
+        amxc_var_add_key(cstring_t, elem, "NetDevName", strncmp(intf, "Device.Logical.Interface.2", 26) == 0 ? "dummy-interface" : "dummy-interface-2");
+    }
 
     q = malloc(sizeof(netmodel_query_t*));
 
-    elem = amxc_var_add(amxc_htable_t, &data, NULL);
-    amxc_var_add_key(cstring_t, elem, "NetDevName", strncmp(intf, "Device.Logical.Interface.2", 26) == 0 ? "dummy-interface" : "dummy-interface-2");
     handler(NULL, &data, userdata);
 exit:
     amxc_var_clean(&data);

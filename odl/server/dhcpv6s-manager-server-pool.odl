@@ -607,3 +607,5 @@
     on event "dm:object-changed" call dhcpv6s_option_changed
         filter 'path matches "^DHCPv6Server\.Pool\.[0-9]+\.Option\.[0-9]+\.$"';
 }
+
+include "server/dhcpv6s-manager-server-pool-options.odl";

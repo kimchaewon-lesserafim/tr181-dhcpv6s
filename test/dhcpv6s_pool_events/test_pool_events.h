@@ -66,5 +66,6 @@
 void test_pool_enable(void** state);
 void test_pool_interface(void** state);
 void test_pool_options(void** state);
+void test_pool_helper_option_23(void** state);
 
 #endif // __TEST_POOL_EVENTS_H__

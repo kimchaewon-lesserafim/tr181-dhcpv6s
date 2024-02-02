@@ -203,6 +203,36 @@ exit:
     return;
 }
 
+static void dhcpv6_dns_change_cb(UNUSED const char* const sig_name,
+                                 const amxc_var_t* const data,
+                                 void* const priv) {
+    amxc_string_t dynamic_addrs;
+    option_23_info_t* option_info = (option_23_info_t*) priv;
+
+    when_null_trace(option_info, exit, ERROR, "No option info given to the lla or gua callback");
+
+    amxc_string_init(&dynamic_addrs, 0);
+
+    amxc_var_for_each(addr, data) {
+        const char* type_flags = GET_CHAR(addr, "TypeFlags");
+        if(option_info->expected_flags.bit.lla_ok && (strstr(type_flags, "@lla") != NULL)) {
+            amxc_string_appendf(&dynamic_addrs, "%s,", GET_CHAR(addr, "Address"));
+            option_info->flags.bit.lla_ok = 1;
+        } else if(option_info->expected_flags.bit.gua_ok && (strstr(type_flags, "@gua") != NULL)) {
+            amxc_string_appendf(&dynamic_addrs, "%s,", GET_CHAR(addr, "Address"));
+            option_info->flags.bit.gua_ok = 1;
+        }
+    }
+
+    free(option_info->dynamic_addr);
+    option_info->dynamic_addr = amxc_string_take_buffer(&dynamic_addrs);
+
+    dm_mngr_update_option_23(amxd_object_get_parent(option_info->obj), option_info->obj);
+exit:
+    amxc_string_clean(&dynamic_addrs);
+    return;
+}
+
 /**
  * @brief
  * Clear the data allocated in a server_info structure
@@ -376,6 +406,84 @@ void server_info_create(amxd_object_t* obj) {
     amxc_string_setf(&buf, "cpe-dhcpv6s-%s", info->pool_name);
     info->fw_alias = amxc_string_take_buffer(&buf);
     amxc_string_clean(&buf);
+exit:
+    return;
+}
+
+void option_23_info_update(amxd_object_t* pool, amxd_object_t* dns) {
+    const char* interface = NULL;
+    const char* modes = NULL;
+    option_23_info_t* option_info = NULL;
+
+    when_null_trace(pool, exit, ERROR, "No pool object given to creat option 23");
+    when_null_trace(dns, exit, INFO, "No dsn object created");
+
+    interface = GET_CHAR(amxd_object_get_param_value(pool, "Interface"), NULL);
+    modes = GET_CHAR(amxd_object_get_param_value(dns, "DNSMode"), NULL);
+
+    if(dns->priv == NULL) {
+        option_info = (option_23_info_t*) calloc(1, sizeof(option_23_info_t));
+        when_null_trace(option_info, exit, ERROR, "Failed to allocate memory for private data");
+        option_info->q_dnsserver = NULL;
+        option_info->obj = dns;
+        option_info->dynamic_addr = NULL;
+        option_info->static_addr = NULL;
+        dns->priv = option_info;
+    } else {
+        option_info = (option_23_info_t*) dns->priv;
+        option_info->flags.all_flags = 0;
+    }
+
+    option_info->expected_flags.all_flags = 0;
+    option_info->flags.all_flags = 0;
+
+    if(strstr(modes, "Static") != NULL) {
+        option_info->expected_flags.bit.static_ok = 1;
+        option_info->flags.bit.static_ok = 1;
+        free(option_info->static_addr);
+        option_info->static_addr = amxd_object_get_value(cstring_t, dns, "StaticServers", NULL);
+    } else {
+        option_info->expected_flags.bit.static_ok = 0;
+    }
+
+    if(option_info->expected_flags.bit.static_ok != option_info->flags.bit.static_ok) {
+        free(option_info->static_addr);
+        option_info->static_addr = NULL;
+    }
+
+    if(strstr(modes, "GUA") != NULL) {
+        option_info->expected_flags.bit.gua_ok = 1;
+    }
+
+    if(strstr(modes, "LLA") != NULL) {
+        option_info->expected_flags.bit.lla_ok = 1;
+    }
+
+    if(option_info->expected_flags.bit.gua_ok || option_info->expected_flags.bit.lla_ok) {
+        amxc_string_t query_name;
+
+        amxc_string_init(&query_name, 0);
+
+        if(option_info->q_dnsserver != NULL) {
+            netmodel_closeQuery(option_info->q_dnsserver);
+            option_info->q_dnsserver = NULL;
+        }
+
+        amxc_string_setf(&query_name, "%s-option_23", amxd_object_get_name(pool, AMXD_OBJECT_NAMED));
+
+        option_info->q_dnsserver = netmodel_openQuery_getAddrs(interface,
+                                                               amxc_string_get(&query_name, 0),
+                                                               "ipv6",
+                                                               netmodel_traverse_down,
+                                                               dhcpv6_dns_change_cb,
+                                                               option_info);
+        if(option_info->q_dnsserver == NULL) {
+            SAH_TRACEZ_ERROR(ME, "Unable to open LLA or GUA netmodel query");
+        }
+        amxc_string_clean(&query_name);
+    }
+
+    dm_mngr_update_option_23(pool, dns);
 exit:
     return;
 }

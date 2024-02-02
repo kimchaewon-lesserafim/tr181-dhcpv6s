@@ -96,10 +96,35 @@ typedef struct _server_info {
     amxc_var_t* last_client_htable;
 } server_info_t;
 
+struct option_23_flags {
+    uint8_t static_ok : 1;
+    uint8_t lla_ok : 1;
+    uint8_t gua_ok : 1;
+    uint8_t rsvd : 5;
+
+};
+
+typedef struct _option_23_info {
+    netmodel_query_t* q_dnsserver;
+    amxd_object_t* obj;
+    char* dynamic_addr;
+    char* static_addr;
+    union {
+        uint8_t all_flags;
+        struct option_23_flags bit;
+    } expected_flags;
+    union {
+        uint8_t all_flags;
+        struct option_23_flags bit;
+    } flags;
+} option_23_info_t;
+
 void server_info_clear(server_info_t* info);
 void server_info_enable(amxd_object_t* obj);
 void server_info_disable(amxd_object_t* obj);
 void server_info_create(amxd_object_t* obj);
+
+void option_23_info_update(amxd_object_t* pool, amxd_object_t* option_23);
 
 #ifdef __cplusplus
 }

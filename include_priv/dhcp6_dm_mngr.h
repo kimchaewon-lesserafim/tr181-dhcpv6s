@@ -88,6 +88,7 @@ amxd_status_t set_alias(amxc_var_t* params);
 amxd_status_t PRIVATE disable_pool(amxd_object_t* pool);
 amxd_status_t PRIVATE enable_pool(amxd_object_t* pool);
 amxd_status_t PRIVATE sync_pool_status(amxd_object_t* pool);
+void dm_mngr_update_option_23(amxd_object_t* pool, amxd_object_t* dns);
 
 // leases related
 int dm_mngr_set_leases(const char* function_name,

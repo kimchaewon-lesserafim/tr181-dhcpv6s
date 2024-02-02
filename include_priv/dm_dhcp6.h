@@ -119,6 +119,18 @@ void _dhcps_client_option_hostname_ipaddress_changed(const char* const event_nam
                                                      const amxc_var_t* const event_data,
                                                      void* const priv);
 
+void _dhcpv6s_pool_option_23_init(const char* const event_name,
+                                  const amxc_var_t* const event_data,
+                                  void* const priv);
+
+void _dhcpv6s_pool_option_23_changed(const char* const event_name,
+                                     const amxc_var_t* const event_data,
+                                     void* const priv);
+
+void _dhcpv6s_pool_option_23_interface(const char* const event_name,
+                                       const amxc_var_t* const event_data,
+                                       void* const priv);
+
 amxd_status_t _dhcp6_remove_pool(amxd_object_t* object,
                                  amxd_param_t* param,
                                  amxd_action_t reason,
@@ -133,12 +145,26 @@ amxd_status_t _check_is_empty_or_in(amxd_object_t* object,
                                     amxc_var_t* const retval,
                                     void* priv);
 
+amxd_status_t _check_elem_empty_or_in(amxd_object_t* object,
+                                      amxd_param_t* param,
+                                      amxd_action_t reason,
+                                      const amxc_var_t* const args,
+                                      amxc_var_t* const retval,
+                                      void* priv);
+
 amxd_status_t _dhcps_client_option_destroy(amxd_object_t* object,
                                            amxd_param_t* param,
                                            amxd_action_t reason,
                                            const amxc_var_t* const args,
                                            amxc_var_t* const retval,
                                            void* priv);
+
+amxd_status_t _dhcpv6s_pool_option_23_destroy(amxd_object_t* object,
+                                              amxd_param_t* param,
+                                              amxd_action_t reason,
+                                              const amxc_var_t* const args,
+                                              amxc_var_t* const retval,
+                                              void* priv);
 
 void _print_event(const char* const sig_name,
                   const amxc_var_t* const data,

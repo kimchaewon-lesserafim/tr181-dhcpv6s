@@ -100,22 +100,30 @@ exit:
 
 /**
  * @brief
- * Parse option 24 (domain search list) for uci config
+ * Parse option
  *
  * @param option_list the list of dhcp options that will be written to uci
+ * @param uci_conf_name Name of the uci configuration
  * @param value the hex string value to parse by libdhcpoptions
+ * @param option_tag the dhcpv6 option number
+ * @param is_llist the option parsed need to be convert to an uci list
  */
-static int parse_option_24(amxc_var_t* option_list, const char* value) {
+static int parse_option(amxc_var_t* option_list, const char* uci_conf_name, const char* value, uint8_t option_tag, bool is_llist) {
     amxc_var_t option_parsed;
     int ret = 1;
 
     amxc_var_init(&option_parsed);
 
     when_null_trace(option_list, exit, ERROR, "option_list variant is NULL");
-    when_str_empty_trace(value, exit, ERROR, "Value is empty, can't parse option 24");
+    when_str_empty_trace(uci_conf_name, exit, ERROR, "No uci config name given");
+    when_str_empty_trace(value, exit, ERROR, "Value is empty, can't parse option %d", option_tag);
 
-    when_failed_trace(parse_dhcp_option(&option_parsed, value, 24), exit, ERROR, "Failed to parse option 24");
-    amxc_var_add_key(amxc_llist_t, option_list, "domain", amxc_var_constcast(amxc_llist_t, &option_parsed));
+    when_failed_trace(parse_dhcp_option(&option_parsed, value, option_tag), exit, ERROR, "Failed to parse option %d", option_tag);
+    if(is_llist) {
+        amxc_var_add_key(amxc_llist_t, option_list, uci_conf_name, amxc_var_constcast(amxc_llist_t, &option_parsed));
+    } else {
+        amxc_var_add_key(cstring_t, option_list, uci_conf_name, amxc_var_constcast(cstring_t, &option_parsed));
+    }
 
     ret = 0;
 exit:
@@ -145,19 +153,27 @@ static int uci_pool_set_config_dhcp_options(amxc_var_t* params, amxc_var_t* opti
 
         if(enable && (value != NULL)) {
             switch(tag) {
+            case 23:
+                ret = parse_option(options_list, "dns", value, tag, true);
+                if(ret != 0) {
+                    SAH_TRACEZ_ERROR(ME, "Unable to parse option 23");
+                }
+                break;
             case 24:
-                ret = parse_option_24(options_list, value);
+                ret = parse_option(options_list, "domain", value, tag, true);
                 if(ret != 0) {
                     SAH_TRACEZ_ERROR(ME, "Unable to parse option 24");
                 }
                 break;
             default:
-                SAH_TRACEZ_WARNING(ME, "Option not supported");
+                ret = parse_option(options_list, "option", value, tag, false);
+                if(ret != 0) {
+                    SAH_TRACEZ_ERROR(ME, "Unable to parse option %d", tag);
+                }
             }
         }
     }
 
-    // in option list
     ret = 0;
 exit:
     return ret;
@@ -192,16 +208,6 @@ static void translate_tr181_to_uci(amxc_var_t* orig, amxc_var_t* dest) {
     var = GET_ARG(orig, "InterfaceName");
     if(var != NULL) {
         amxc_var_add_key(cstring_t, dest, "ifname", GET_CHAR(var, NULL));
-    }
-
-    var = GET_ARG(orig, "DNS");
-    if(var != NULL) {
-        amxc_var_add_key(amxc_llist_t, dest, "dns", amxc_var_constcast(amxc_llist_t, var));
-    }
-
-    var = GET_ARG(orig, "NTP");
-    if(var != NULL) {
-        amxc_var_add_key(amxc_llist_t, dest, "ntp", amxc_var_constcast(amxc_llist_t, var));
     }
 
     when_failed_trace(uci_pool_set_config_dhcp_options(orig, dest),

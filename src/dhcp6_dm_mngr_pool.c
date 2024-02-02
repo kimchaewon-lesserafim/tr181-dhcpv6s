@@ -61,9 +61,12 @@
 ****************************************************************************/
 
 #include <stdlib.h>
+#include <arpa/inet.h>
 
 #include "dhcp6_dm_mngr.h"
 #include "dm_dhcp6.h"
+
+#define str_empty(x) (x == NULL || *x == 0)
 
 /**
  * @brief
@@ -114,4 +117,82 @@ amxd_status_t disable_pool(amxd_object_t* pool) {
     when_failed_trace(status, exit, ERROR, "Cannot sync status.");
 exit:
     return status;
+}
+
+void dm_mngr_update_option_23(amxd_object_t* pool, amxd_object_t* dns) {
+    option_23_info_t* option_info = NULL;
+    amxd_object_t* option_23 = NULL;
+    amxc_string_t addrs;
+    amxc_string_t hex_value;
+    amxd_trans_t trans;
+    amxc_var_t addr_list;
+
+    amxc_string_init(&addrs, 0);
+    amxc_string_init(&hex_value, 0);
+    amxd_trans_init(&trans);
+    amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
+    amxc_var_init(&addr_list);
+
+    when_null_trace(pool, exit, ERROR, "No pool given to update option 23");
+    when_null_trace(dns, exit, ERROR, "No dns object given for option 23");
+
+    option_info = (option_23_info_t*) dns->priv;
+
+    when_null_trace(option_info, exit, ERROR, "No info given for option 23");
+
+    when_false_trace(option_info->expected_flags.all_flags == option_info->flags.all_flags, exit, INFO, "Not all address obtained, DM is not updated");
+
+    if(option_info->dynamic_addr != NULL) {
+        amxc_string_appendf(&addrs, "%s", option_info->dynamic_addr);
+    }
+    if(option_info->static_addr != NULL) {
+        amxc_string_appendf(&addrs, "%s", option_info->static_addr);
+    } else {
+        // remove last ','
+        amxc_string_shrink(&addrs, 1);
+    }
+
+    amxd_trans_select_object(&trans, dns);
+    amxd_trans_set_value(cstring_t, &trans, "DNSServers", amxc_string_get(&addrs, 0));
+    when_failed_trace(amxd_trans_apply(&trans, dhcp6_get_dm()), exit, ERROR, "Cannot update DNSServers with %s", amxc_string_get(&addrs, 0));
+
+    amxd_trans_clean(&trans);
+    amxd_trans_init(&trans);
+    amxd_trans_select_object(&trans, pool);
+
+    amxc_string_csv_to_var(&addrs, &addr_list, NULL);
+    amxc_var_for_each(addr, &addr_list) {
+        struct in6_addr ipv6tmp;
+        inet_pton(AF_INET6, GET_CHAR(addr, NULL), &ipv6tmp);
+        for(int i = 0; i < 16; i++) {
+            amxc_string_appendf(&hex_value, "%02x", ipv6tmp.s6_addr[i]);
+        }
+    }
+
+    option_23 = amxd_object_findf(pool, "Option.[Tag == 23].");
+    if(!str_empty(amxc_string_get(&hex_value, 0))) {
+        if(option_23 != NULL) {
+            amxd_trans_select_object(&trans, option_23);
+        } else {
+            amxd_trans_select_pathf(&trans, ".Option.");
+            amxd_trans_add_inst(&trans, 0, NULL);
+            amxd_trans_set_value(uint16_t, &trans, "Tag", 23);
+        }
+        amxd_trans_set_value(cstring_t, &trans, "Value", amxc_string_get(&hex_value, 0));
+        amxd_trans_set_value(bool, &trans, "Enable", true);
+    } else {
+        if(option_23 != NULL) {
+            amxd_trans_select_pathf(&trans, ".Option.");
+            amxd_trans_del_inst(&trans, amxd_object_get_index(option_23), NULL);
+        } else {
+            goto exit;
+        }
+    }
+    when_failed_trace(amxd_trans_apply(&trans, dhcp6_get_dm()), exit, ERROR, "Cannot update option 23");
+exit:
+    amxc_string_clean(&addrs);
+    amxc_string_clean(&hex_value);
+    amxc_var_clean(&addr_list);
+    amxd_trans_clean(&trans);
+    return;
 }

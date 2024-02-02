@@ -104,6 +104,10 @@ static void resolver_add_all_functions(amxo_parser_t* parser) {
                                             AMXO_FUNC(_dhcps_client_option_destroy)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "dhcps_client_option_hostname_ipaddress_changed",
                                             AMXO_FUNC(_dhcps_client_option_hostname_ipaddress_changed)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(parser, "dhcpv6s_pool_option_23_changed",
+                                            AMXO_FUNC(_dhcpv6s_pool_option_23_changed)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(parser, "dhcpv6s_pool_option_23_interface",
+                                            AMXO_FUNC(_dhcpv6s_pool_option_23_interface)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "dhcp6_remove_pool",
                                             AMXO_FUNC(_dhcp6_remove_pool)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "check_is_empty_or_in",
@@ -112,6 +116,10 @@ static void resolver_add_all_functions(amxo_parser_t* parser) {
                                             AMXO_FUNC(_matches_regexp)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "is_valid_ipv6",
                                             AMXO_FUNC(_is_valid_ipv6)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(parser, "check_elem_empty_or_in",
+                                            AMXO_FUNC(_check_elem_empty_or_in)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(parser, "dhcpv6s_pool_option_23_destroy",
+                                            AMXO_FUNC(_dhcpv6s_pool_option_23_destroy)), 0);
 }
 
 static void load_external_definition(amxo_parser_t* parser) {

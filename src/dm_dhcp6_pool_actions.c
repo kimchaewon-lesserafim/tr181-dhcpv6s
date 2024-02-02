@@ -86,15 +86,58 @@ amxd_status_t _check_is_empty_or_in(amxd_object_t* object,
     amxd_status_t status = amxd_status_unknown_error;
     SAH_TRACEZ_INFO(ME, "In check_is_empty_or_in function.");
 
+    when_str_empty_status(GET_CHAR(args, NULL), exit, status = amxd_status_ok);
+
     status = amxd_action_param_check_is_in(object, param, reason,
                                            args, retval, priv);
-    if(status != amxd_status_ok) {
-        char* input = amxc_var_dyncast(cstring_t, args);
-        if((input == NULL) || (*input == 0)) {
-            status = amxd_status_ok;
+exit:
+    return status;
+}
+
+/**
+ * @brief
+ * Check if the given data is empty or in in a given list.
+ *
+ * @param object The pool object.
+ * @param param NULL
+ * @param reason The action identifier.
+ * @param args The given string to check.
+ * @param retval Variant to store the result of the action.
+ * @param priv List to find the string in.
+ * @return amxd_status_ok if the action is successful.
+ */
+amxd_status_t _check_elem_empty_or_in(UNUSED amxd_object_t* object,
+                                      UNUSED amxd_param_t* param,
+                                      amxd_action_t reason,
+                                      const amxc_var_t* const args,
+                                      UNUSED amxc_var_t* const retval,
+                                      void* priv) {
+    amxd_status_t status = amxd_status_unknown_error;
+    amxc_var_t* list = NULL;
+    amxc_var_t* refs = (amxc_var_t*) priv;
+    SAH_TRACEZ_INFO(ME, "In check_elem_empty_or_in function.");
+
+    amxc_var_new(&list);
+
+    when_true_status(reason != action_param_validate, exit, status = amxd_status_function_not_implemented);
+    when_true_trace(amxc_var_type_of(refs) != AMXC_VAR_ID_LIST, exit, ERROR, "Only list can be given for references");
+
+    when_str_empty_status(GET_CHAR(args, NULL), exit, status = amxd_status_ok);
+    amxc_var_convert(list, args, AMXC_VAR_ID_LIST);
+
+    amxc_var_for_each(arg, list) {
+        bool in = false;
+        amxc_var_for_each(ref, refs) {
+            in |= strcmp(GET_CHAR(arg, NULL), GET_CHAR(ref, NULL)) == 0;
+            if(in) {
+                break;
+            }
         }
-        free(input);
+        when_false_trace(in, exit, ERROR, "%s not in list", GET_CHAR(arg, NULL));
     }
+    status = amxd_status_ok;
+exit:
+    amxc_var_delete(&list);
     return status;
 }
 
@@ -175,6 +218,43 @@ amxd_status_t _dhcp6_remove_pool(amxd_object_t* object,
     when_failed_trace(status, exit, ERROR, "Unable to remove pool configuration.");
     status = amxd_action_object_destroy(object, param, reason, args, retval, priv);
     when_failed_trace(status, exit, ERROR, "Unable to remove pool instance");
+exit:
+    return status;
+}
+
+amxd_status_t _dhcpv6s_pool_option_23_destroy(amxd_object_t* object,
+                                              UNUSED amxd_param_t* param,
+                                              amxd_action_t reason,
+                                              UNUSED const amxc_var_t* const args,
+                                              UNUSED amxc_var_t* const retval,
+                                              UNUSED void* priv) {
+    amxd_status_t status = amxd_status_unknown_error;
+    option_23_info_t* option_info = NULL;
+
+    when_null(object, exit);
+    when_true_status(reason != action_object_destroy,
+                     exit,
+                     status = amxd_status_function_not_implemented);
+
+    option_info = (option_23_info_t*) object->priv;
+
+    when_null(option_info, exit);
+
+    if(option_info->q_dnsserver != NULL) {
+        netmodel_closeQuery(option_info->q_dnsserver);
+        option_info->q_dnsserver = NULL;
+    }
+
+    option_info->obj = NULL;
+    free(option_info->dynamic_addr);
+    option_info->dynamic_addr = NULL;
+    free(option_info->static_addr);
+    option_info->static_addr = NULL;
+    option_info->expected_flags.all_flags = 0;
+    option_info->flags.all_flags = 0;
+    free(option_info);
+
+    status = amxd_status_ok;
 exit:
     return status;
 }
