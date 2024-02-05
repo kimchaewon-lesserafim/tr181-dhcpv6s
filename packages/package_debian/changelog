@@ -1,3 +1,9 @@
+dhcpv6s-manager (0.20.0) unstable; urgency=medium
+
+  * Add tr181-device proxy odl files to components
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 05 Feb 2024 16:22:06 +0000
+
 dhcpv6s-manager (0.19.0) unstable; urgency=medium
 
   * CLONE - [IPv6][Server]DHCPv6 Option 23 announced on LAN is only LLA iso GUA+LLA
