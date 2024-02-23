@@ -80,7 +80,7 @@
 void test_pool_add(UNUSED void** state) {
 
     expect_amxm_execute_function_module_nb("disable-pool", 1);
-    expect_amxm_execute_function_module_nb("enable-pool", 2);
+    expect_amxm_execute_function_module_nb("enable-pool", 3);
     assert_dm_add_pool_and_sync("DHCPv6Server.Pool.", "dummy-pool");
     assert_dm_param_equal(cstring_t, "DHCPv6Server.Pool.dummy-pool.", "Status", "Enabled");
 

@@ -13,7 +13,7 @@
                  * @version 1.0
                  * type: csv_string
                  */
-                %persistent csv_string DNSMode = "" {
+                %persistent csv_string DNSMode = "GUA" {
                     on action validate call check_elem_empty_or_in ["Static", "LLA", "GUA"];
                     userflags %upc;
                 }

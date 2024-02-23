@@ -81,8 +81,6 @@ static supported_modules_t set_supported_module(const char* const shared_object_
 }
 
 int mock_amxm_execute_function_module(const char* const func_name) {
-    printf("test %s\n", func_name);
-    fflush(stdout);
     check_expected(func_name);
     return 0;
 }

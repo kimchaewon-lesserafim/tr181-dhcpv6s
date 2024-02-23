@@ -76,6 +76,7 @@ extern "C"
 int test_dm_set_param_cstring_t(const char* path, const char* param, const cstring_t value);
 int test_dm_set_param_csv_string_t(const char* path, const char* param, const csv_string_t value);
 int test_dm_set_param_bool(const char* path, const char* param, bool value);
+int test_dm_set_param_int32_t(const char* path, const char* param, int32_t value);
 #define assert_dm_set_param(type, path, param, value) \
     assert_int_equal(test_dm_set_param_ ## type(path, param, value), 0)
 #define assert_dm_set_param_and_sync(type, path, param, value) \
@@ -84,6 +85,7 @@ int test_dm_set_param_bool(const char* path, const char* param, bool value);
 
 void assert_dm_param_equal_bool(const char* path, const char* param, bool expected, const char* const file, const int line);
 void assert_dm_param_equal_uint32_t(const char* path, const char* param, uint32_t expected, const char* const file, const int line);
+void assert_dm_param_equal_int32_t(const char* path, const char* param, int32_t expected, const char* const file, const int line);
 void assert_dm_param_equal_cstring_t(const char* path, const char* param, const cstring_t expected, const char* const file, const int line);
 void assert_dm_param_equal_csv_string_t(const char* path, const char* param, const csv_string_t expected, const char* const file, const int line);
 void assert_dm_param_equal_amxc_ts_t(const char* path, const char* param, const amxc_ts_t* expected, const char* const file, const int line);

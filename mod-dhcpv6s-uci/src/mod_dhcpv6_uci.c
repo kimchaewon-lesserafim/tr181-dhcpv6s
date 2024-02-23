@@ -197,6 +197,11 @@ static void translate_tr181_to_uci(amxc_var_t* orig, amxc_var_t* dest) {
 
     amxc_var_add_key(bool, dest, "dhcpv6_na", GET_BOOL(orig, "IANAEnable"));
     amxc_var_add_key(bool, dest, "dhcpv6_pd", GET_BOOL(orig, "IAPDEnable"));
+    if(GET_BOOL(orig, "IANAEnable")) {
+        char val[11] = {0};
+        snprintf(val, sizeof(val) - 1, "%d", GET_UINT32(orig, "LeaseTime"));
+        amxc_var_add_key(cstring_t, dest, "leasetime", val);
+    }
 
     var = GET_ARG(orig, "dhcpv6s181alias");
     if(var != NULL) {

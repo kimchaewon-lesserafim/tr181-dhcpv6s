@@ -110,6 +110,8 @@ static amxd_status_t fill_data_for_controller(amxc_var_t* data, server_info_t* i
     amxd_status_t status = amxd_status_unknown_error;
     amxc_var_t* params = NULL;
     amxc_var_t* opt_var = NULL;
+    const char* prefix = GET_CHAR(amxo_parser_get_config(dhcp6_get_parser(), "prefix_"), NULL);
+    when_null_trace(prefix, exit, ERROR, "Cannot get plugin prefix");
 
     when_null_trace(data, exit, ERROR, "No data to be filled for the controller.");
     when_null_trace(info, exit, ERROR, "No private information data given for the pool.");
@@ -122,6 +124,16 @@ static amxd_status_t fill_data_for_controller(amxc_var_t* data, server_info_t* i
     when_failed_trace(status, exit, ERROR, "Unable to set alias.");
     amxc_var_add_key(cstring_t, params, "Interface", info->intf_path);
     amxc_var_add_key(cstring_t, params, "InterfaceName", info->intf_name);
+
+    if(GET_BOOL(params, "IANAEnable")) {
+        amxc_string_t path;
+
+        amxc_string_init(&path, 0);
+        amxc_string_setf(&path, "%sIANAConfig.LeaseTime", prefix);
+        amxc_var_add_key(int32_t, params, "LeaseTime", amxd_object_get_value(int32_t, info->obj, amxc_string_get(&path, 0), NULL));
+
+        amxc_string_clean(&path);
+    }
 
     opt_var = amxc_var_add_key(amxc_llist_t, params, "Option", NULL);
     amxd_object_for_each(instance, it, amxd_object_findf(info->obj, ".Option.")) {
@@ -168,10 +180,7 @@ amxd_status_t sync_pool_status(amxd_object_t* pool) {
         firewall_open_dhcp_port(pool);
         info->flags.bit.firewall_up = 1;
     }
-    if(!(info->flags.bit.enable) && (info->flags.bit.firewall_up)) {
-        firewall_close_dhcp_port(pool);
-        info->flags.bit.firewall_up = 0;
-    }
+
     enable = info->flags.bit.enable && info->flags.bit.intf_exist && info->flags.bit.have_prefix;
     status = amxm_execute_function(controller,
                                    MOD_DHCPV6S_UCI,
@@ -179,6 +188,12 @@ amxd_status_t sync_pool_status(amxd_object_t* pool) {
                                    &data,
                                    &ret);
     info->flags.bit.serv_ok = status == amxd_status_ok;
+
+    if(!(info->flags.bit.enable) && (info->flags.bit.firewall_up)) {
+        firewall_close_dhcp_port(pool);
+        info->flags.bit.firewall_up = 0;
+    }
+
     if(enable && info->flags.bit.serv_ok && info->flags.bit.firewall_up) {
         amxd_trans_set_value(cstring_t, &trans, "Status", "Enabled");
     } else {

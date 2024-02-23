@@ -227,6 +227,29 @@ exit:
     return;
 }
 
+void _dhcpv6s_ia_changed(UNUSED const char* const event_name,
+                         const amxc_var_t* const event_data,
+                         UNUSED void* const priv) {
+    amxd_object_t* ia = NULL;
+    amxd_object_t* pool = NULL;
+    server_info_t* info = NULL;
+
+    ia = amxd_dm_signal_get_object(dhcp6_get_dm(), event_data);
+    when_null_trace(ia, exit, ERROR, "Cannot get DNS DHCPv6 pool object.");
+
+    pool = amxd_object_get_parent(ia);
+    when_null_trace(pool, exit, ERROR, "Cannot get pool object");
+    when_null_trace(pool->priv, exit, ERROR, "Cannot get pool object private data");
+
+    info = (server_info_t*) pool->priv;
+
+    if(info->flags.bit.enable) {
+        when_failed_trace(sync_pool_status(pool), exit, ERROR, "Unable to sync pool.");
+    }
+exit:
+    return;
+}
+
 void _dhcpv6s_pool_option_23_changed(UNUSED const char* const event_name,
                                      const amxc_var_t* const event_data,
                                      UNUSED void* const priv) {

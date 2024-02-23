@@ -122,8 +122,7 @@ netmodel_query_t* __wrap_netmodel_openQuery_getAddrs(const char* intf,
     assert_non_null(traverse);
     assert_non_null(handler);
     when_false(strncmp(intf, "Device.Logical.Interface.", 25) == 0, exit);
-    printf("uin netmo addr %s \n", subscriber);
-    if(strcmp(subscriber, "lan-option_23") == 0) {
+    if(strstr(subscriber, "-option_23") != NULL) {
         elem = amxc_var_add(amxc_htable_t, &data, NULL);
         amxc_var_add_key(cstring_t, elem, "NetDevName", strncmp(intf, "Device.Logical.Interface.2", 26) == 0 ? "dummy-interface" : "dummy-interface-2");
         amxc_var_add_key(cstring_t, elem, "Address", "fe80::01");

@@ -130,12 +130,12 @@ void test_pool_options(UNUSED void** state) {
 
     expect_amxm_execute_function_module_nb("enable-pool", 1);
     assert_dm_add_pool_option_and_sync("DHCPv6Server.Pool.lan.Option.", 1, "test-value");
-    assert_dm_param_equal(uint32_t, "DHCPv6Server.Pool.lan.Option.cpe-Option-1.", "Tag", 1);
-    assert_dm_param_equal(cstring_t, "DHCPv6Server.Pool.lan.Option.cpe-Option-1.", "Value", "test-value");
+    assert_dm_param_equal(uint32_t, "DHCPv6Server.Pool.lan.Option.cpe-Option-2.", "Tag", 1);
+    assert_dm_param_equal(cstring_t, "DHCPv6Server.Pool.lan.Option.cpe-Option-2.", "Value", "test-value");
 
     expect_amxm_execute_function_module_nb("enable-pool", 1);
-    assert_dm_set_param_and_sync(cstring_t, "DHCPv6Server.Pool.lan.Option.cpe-Option-1.", "Value", "test-value-2");
-    assert_dm_param_equal(cstring_t, "DHCPv6Server.Pool.lan.Option.cpe-Option-1.", "Value", "test-value-2");
+    assert_dm_set_param_and_sync(cstring_t, "DHCPv6Server.Pool.lan.Option.cpe-Option-2.", "Value", "test-value-2");
+    assert_dm_param_equal(cstring_t, "DHCPv6Server.Pool.lan.Option.cpe-Option-2.", "Value", "test-value-2");
 }
 
 void test_pool_helper_option_23(UNUSED void** state) {
@@ -151,4 +151,14 @@ void test_pool_helper_option_23(UNUSED void** state) {
     assert_dm_set_param_and_sync(cstring_t, "DHCPv6Server.Pool.lan.DNS.", "DNSMode", "");
     assert_dm_param_equal(cstring_t, "DHCPv6Server.Pool.lan.DNS.", "DNSServers", "fe80::01,2102::65");
     assert_dm_param_equal(cstring_t, "DHCPv6Server.Pool.lan.Option.[Tag == 23].", "Value", "fe80000000000000000000000000000121020000000000000000000000000065");
+}
+
+void test_pool_iana_config(UNUSED void** state) {
+    assert_dm_param_equal(bool, "DHCPv6Server.Pool.lan.", "IANAEnable", true);
+    assert_dm_param_equal(int32_t, "DHCPv6Server.Pool.lan.IANAConfig.", "LeaseTime", 3600);
+
+    expect_amxm_execute_function_module_nb("enable-pool", 1);
+    assert_dm_set_param_and_sync(int32_t, "DHCPv6Server.Pool.lan.IANAConfig.", "LeaseTime", 1000);
+
+    assert_dm_param_equal(int32_t, "DHCPv6Server.Pool.lan.IANAConfig.", "LeaseTime", 1000);
 }

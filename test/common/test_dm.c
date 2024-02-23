@@ -124,6 +124,18 @@ int test_dm_set_param_bool(const char* path, const char* param, bool value) {
     return rv;
 }
 
+int test_dm_set_param_int32_t(const char* path, const char* param, int32_t value) {
+    int rv = -1;
+    amxc_var_t val;
+    amxc_var_init(&val);
+    amxc_var_set(int32_t, &val, value);
+
+    rv = test_dm_set_param(path, param, &val);
+
+    amxc_var_clean(&val);
+    return rv;
+}
+
 void assert_dm_param_equal_cstring_t(const char* path, const char* param, const cstring_t expected, const char* const file, const int line) {
     amxd_object_t* object;
     cstring_t actual = NULL;
@@ -165,7 +177,13 @@ void assert_dm_param_equal_bool(const char* path, const char* param, bool expect
 
 void assert_dm_param_equal_uint32_t(const char* path, const char* param, uint32_t expected, const char* const file, const int line) {
     amxd_object_t* object = amxd_dm_findf(amxut_bus_dm(), path);
-    bool actual = amxd_object_get_value(uint32_t, object, param, NULL);
+    uint32_t actual = amxd_object_get_value(uint32_t, object, param, NULL);
+    _assert_int_equal(actual, expected, file, line);
+}
+
+void assert_dm_param_equal_int32_t(const char* path, const char* param, int32_t expected, const char* const file, const int line) {
+    amxd_object_t* object = amxd_dm_findf(amxut_bus_dm(), path);
+    int32_t actual = amxd_object_get_value(int32_t, object, param, NULL);
     _assert_int_equal(actual, expected, file, line);
 }
 

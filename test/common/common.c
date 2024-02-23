@@ -104,6 +104,8 @@ static void resolver_add_all_functions(amxo_parser_t* parser) {
                                             AMXO_FUNC(_dhcps_client_option_destroy)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "dhcps_client_option_hostname_ipaddress_changed",
                                             AMXO_FUNC(_dhcps_client_option_hostname_ipaddress_changed)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(parser, "dhcpv6s_ia_changed",
+                                            AMXO_FUNC(_dhcpv6s_ia_changed)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "dhcpv6s_pool_option_23_changed",
                                             AMXO_FUNC(_dhcpv6s_pool_option_23_changed)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "dhcpv6s_pool_option_23_interface",
@@ -137,6 +139,7 @@ int test_setup(void** state) {
     amxo_parser_t* parser = amxut_bus_parser();
     resolver_add_all_functions(parser);
 
+    amxut_dm_load_odl("../common/dhcpv6s-manager-test.odl");
     amxut_dm_load_odl("../../odl/dhcpv6s-manager_definition.odl");
 
     assert_int_equal(_dhcp6_main(0, amxut_bus_dm(), parser), 0);
@@ -152,6 +155,8 @@ int test_setup(void** state) {
     expect_amxm_execute_function_module_nb("enable-pool", 2);
     // doing that for both pool (lan and guest )
     expect_amxm_execute_function_module_nb("disable-pool", 1);
+    expect_amxm_execute_function_module_nb("enable-pool", 2);
+    // GUA configuration update
     expect_amxm_execute_function_module_nb("enable-pool", 2);
     amxut_bus_handle_events();
     assert_dm_param_equal(bool, "DHCPv6Server.", "Enable", true);

@@ -131,6 +131,10 @@ void _dhcpv6s_pool_option_23_interface(const char* const event_name,
                                        const amxc_var_t* const event_data,
                                        void* const priv);
 
+void _dhcpv6s_ia_changed(const char* const event_name,
+                         const amxc_var_t* const event_data,
+                         void* const priv);
+
 amxd_status_t _dhcp6_remove_pool(amxd_object_t* object,
                                  amxd_param_t* param,
                                  amxd_action_t reason,
