@@ -22,6 +22,7 @@
 
     // persistent storage location
     import-dbg = false;
+    dm-events-before-start = true;
     odl = {
         load-dm-events = true,
         dm-load = true,
