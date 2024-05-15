@@ -145,8 +145,7 @@ int test_setup(void** state) {
     assert_int_equal(_dhcp6_main(0, amxut_bus_dm(), parser), 0);
 
     amxut_dm_load_odl("../../odl/defaults.d/00_main.odl");
-    amxut_dm_load_odl("../../odl/defaults.d/01_lan_pool.odl");
-    amxut_dm_load_odl("../../odl/defaults.d/02_guest_pool.odl");
+    amxut_dm_load_odl("../../odl/defaults.d/01_default_pools.odl");
 
     load_external_definition(parser);
 
