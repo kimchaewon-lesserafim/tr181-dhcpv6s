@@ -127,10 +127,21 @@ static amxd_status_t fill_data_for_controller(amxc_var_t* data, server_info_t* i
 
     if(GET_BOOL(params, "IANAEnable")) {
         amxc_string_t path;
+        char* ipv6_str = NULL;
 
         amxc_string_init(&path, 0);
         amxc_string_setf(&path, "%sIANAConfig.LeaseTime", prefix);
         amxc_var_add_key(int32_t, params, "LeaseTime", amxd_object_get_value(int32_t, info->obj, amxc_string_get(&path, 0), NULL));
+
+        amxc_string_replace(&path, "LeaseTime", "MinAddress", UINT32_MAX);
+        ipv6_str = amxd_object_get_value(cstring_t, info->obj, amxc_string_get(&path, 0), NULL);
+        amxc_var_add_key(cstring_t, params, "MinAddress", ipv6_str);
+        free(ipv6_str);
+
+        amxc_string_replace(&path, "MinAddress", "MaxAddress", UINT32_MAX);
+        ipv6_str = amxd_object_get_value(cstring_t, info->obj, amxc_string_get(&path, 0), NULL);
+        amxc_var_add_key(cstring_t, params, "MaxAddress", ipv6_str);
+        free(ipv6_str);
 
         amxc_string_clean(&path);
     }

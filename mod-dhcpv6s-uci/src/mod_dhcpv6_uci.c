@@ -201,6 +201,8 @@ static void translate_tr181_to_uci(amxc_var_t* orig, amxc_var_t* dest) {
         char val[11] = {0};
         snprintf(val, sizeof(val) - 1, "%d", GET_UINT32(orig, "LeaseTime"));
         amxc_var_add_key(cstring_t, dest, "leasetime", val);
+        amxc_var_add_key(cstring_t, dest, "start_ipv6", GET_CHAR(orig, "MinAddress"));
+        amxc_var_add_key(cstring_t, dest, "limit_ipv6", GET_CHAR(orig, "MaxAddress"));
     }
 
     var = GET_ARG(orig, "dhcpv6s181alias");
