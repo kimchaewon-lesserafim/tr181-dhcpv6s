@@ -196,3 +196,18 @@ exit:
     amxd_trans_clean(&trans);
     return;
 }
+
+uint64_t ipv6_lower_64_to_decemical(const char* ipv6_str) {
+    uint64_t lower_64_bits = 0;
+    struct in6_addr ipv6;
+
+    when_str_empty(ipv6_str, exit);
+    when_true_trace(1 != inet_pton(AF_INET6, ipv6_str, &ipv6), exit, ERROR, "Invalid IPv6 address");
+
+    for(int i = 8; i < 16; i++) {
+        lower_64_bits = (lower_64_bits << 8) | ipv6.s6_addr[i];
+    }
+
+exit:
+    return lower_64_bits;
+}

@@ -285,6 +285,7 @@
              * @version 1.0
              */
              %persistent object '${prefix_}IANAConfig' {
+                on action validate call is_min_addr_lower_than_max;
                 /**
                 * First IPv6 Address of the Pool
                 *

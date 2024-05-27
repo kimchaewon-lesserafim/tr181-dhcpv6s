@@ -258,3 +258,52 @@ amxd_status_t _dhcpv6s_pool_option_23_destroy(amxd_object_t* object,
 exit:
     return status;
 }
+
+/**
+ * @brief
+ * Check if the given IANA Configuration MinAddress is lower than the MaxAddress.
+ *
+ * @param object The pool object.
+ * @param param NULL
+ * @param reason The action identifier.
+ * @param args The given string to check.
+ * @param retval Variant to store the result of the action.
+ * @param priv List to find the string in.
+ * @return amxd_status_ok if the action is successful.
+ */
+amxd_status_t _is_min_addr_lower_than_max(amxd_object_t* object,
+                                          UNUSED amxd_param_t* param,
+                                          amxd_action_t reason,
+                                          UNUSED const amxc_var_t* const args,
+                                          UNUSED amxc_var_t* const retval,
+                                          UNUSED void* priv) {
+    amxd_status_t status = amxd_status_unknown_error;
+    amxc_var_t params;
+    uint64_t min_ipv6_dec = 0;
+    uint64_t max_ipv6_dec = 0;
+    const char* min_addr = NULL;
+    const char* max_addr = NULL;
+
+    amxc_var_init(&params);
+
+    SAH_TRACEZ_INFO(ME, "In is_min_addr_lower_then_max function");
+    when_true_status(reason != action_object_validate, exit, status = amxd_status_function_not_implemented);
+
+    amxd_object_get_params(object, &params, amxd_dm_access_protected);
+
+    min_addr = GET_CHAR(&params, "MinAddress");
+    when_str_empty_status(min_addr, exit, status = amxd_status_ok);
+    max_addr = GET_CHAR(&params, "MaxAddress");
+    when_str_empty_status(max_addr, exit, status = amxd_status_ok);
+
+    min_ipv6_dec = ipv6_lower_64_to_decemical(min_addr);
+    max_ipv6_dec = ipv6_lower_64_to_decemical(max_addr);
+
+    status = amxd_status_invalid_value;
+    when_true_trace(min_ipv6_dec > max_ipv6_dec, exit, ERROR, "The MinAddress is greater than the MaxAddrress");
+
+    status = amxd_status_ok;
+exit:
+    amxc_var_clean(&params);
+    return status;
+}

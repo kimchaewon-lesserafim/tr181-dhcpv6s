@@ -82,6 +82,7 @@ int PRIVATE dm_mngr_create(amxd_object_t* object,
 const char* PRIVATE dm_mngr_get_interface_alias(const char* interface);
 uint32_t PRIVATE dm_mngr_pool_interface_matches(const char* interface);
 amxd_status_t set_alias(amxc_var_t* params);
+uint64_t ipv6_lower_64_to_decemical(const char* ipv6_str);
 
 
 // pool related
