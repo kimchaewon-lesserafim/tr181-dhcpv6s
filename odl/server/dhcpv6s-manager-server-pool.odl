@@ -318,17 +318,6 @@
                 %persistent int32 LeaseTime = 3600 {
                     userflags %usersetting;
                 }
-
-                /**
-                * Unique integer number indicating the subnet ID
-                * A value of -1 means infinite
-                *
-                * @version 1.0
-                * type: int32
-                */
-                %persistent int32 SubnetID {
-                    userflags %usersetting;
-                } 
              }
 
             /**
