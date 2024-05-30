@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.20.5 - 2024-05-30(11:41:22 +0000)
+
+### Other
+
+- create configuration based on the number of bridges
+
 ## Release v0.20.4 - 2024-04-10(10:09:16 +0000)
 
 ### Changes
