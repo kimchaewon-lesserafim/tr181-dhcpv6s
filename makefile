@@ -34,7 +34,7 @@ clean:
 
 install: all
 	$(INSTALL) -D -p -m 0644 odl/dhcpv6s-manager_definition.odl $(DEST)/etc/amx/$(COMPONENT)/dhcpv6s-manager_definition.odl
-	$(INSTALL) -D -p -m 0644 odl/dhcpv6s-manager_caps.odl.m4 $(DEST)/etc/amx/$(COMPONENT)/dhcpv6s-manager_caps.odl.m4
+	$(INSTALL) -D -p -m 0644 odl/dhcpv6s-manager_caps.odl $(DEST)/etc/amx/$(COMPONENT)/dhcpv6s-manager_caps.odl
 	$(INSTALL) -D -p -m 0644 odl/dhcpv6s-manager.odl $(DEST)/etc/amx/$(COMPONENT)/dhcpv6s-manager.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_mapping.odl $(DEST)/etc/amx/tr181-device/extensions/01_device-dhcpv6-server_mapping.odl
 	$(INSTALL) -d -m 0755 $(DEST)//etc/amx/$(COMPONENT)/server
@@ -52,7 +52,7 @@ install: all
 
 package: all
 	$(INSTALL) -D -p -m 0644 odl/dhcpv6s-manager_definition.odl $(PKGDIR)/etc/amx/$(COMPONENT)/dhcpv6s-manager_definition.odl
-	$(INSTALL) -D -p -m 0644 odl/dhcpv6s-manager_caps.odl.m4 $(PKGDIR)/etc/amx/$(COMPONENT)/dhcpv6s-manager_caps.odl.m4
+	$(INSTALL) -D -p -m 0644 odl/dhcpv6s-manager_caps.odl $(PKGDIR)/etc/amx/$(COMPONENT)/dhcpv6s-manager_caps.odl
 	$(INSTALL) -D -p -m 0644 odl/dhcpv6s-manager.odl $(PKGDIR)/etc/amx/$(COMPONENT)/dhcpv6s-manager.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_mapping.odl $(PKGDIR)/etc/amx/tr181-device/extensions/01_device-dhcpv6-server_mapping.odl
 	$(INSTALL) -d -m 0755 $(PKGDIR)//etc/amx/$(COMPONENT)/server

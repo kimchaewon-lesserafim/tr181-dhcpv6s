@@ -2,3 +2,4 @@
 **/run_test
 openwrt/*
 yocto/*
+odl/dhcpv6s-manager_caps.odl
