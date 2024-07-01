@@ -59,6 +59,7 @@
 requires "IP.Interface.";
 requires "NetModel.";
 requires "Firewall.";
+requires "Users.User.";
 
 import "${name}.so" as "${name}";
 import "mod-dmext.so";
