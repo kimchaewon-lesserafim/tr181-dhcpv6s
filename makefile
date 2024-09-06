@@ -48,6 +48,7 @@ install: all
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/$(COMPONENT).so $(DEST)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod-dhcpv6s-uci.so $(DEST)/usr/lib/amx/$(COMPONENT)/modules/mod-dhcpv6s-uci.so
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod-dhcpv6s-odhcpd.so $(DEST)/usr/lib/amx/$(COMPONENT)/modules/mod-dhcpv6s-odhcpd.so
+	$(INSTALL) -D -p -m 0755 scripts/01_environment_dhcpv6server.sh $(DEST)/etc/env.d/01_environment_dhcpv6server.sh
 	$(INSTALL) -D -p -m 0755 scripts/$(COMPONENT).sh $(DEST)$(INITDIR)/$(COMPONENT)
 
 package: all
@@ -67,6 +68,7 @@ package: all
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/$(COMPONENT).so $(PKGDIR)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod-dhcpv6s-uci.so $(PKGDIR)/usr/lib/amx/$(COMPONENT)/modules/mod-dhcpv6s-uci.so
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod-dhcpv6s-odhcpd.so $(PKGDIR)/usr/lib/amx/$(COMPONENT)/modules/mod-dhcpv6s-odhcpd.so
+	$(INSTALL) -D -p -m 0755 scripts/01_environment_dhcpv6server.sh $(PKGDIR)/etc/env.d/01_environment_dhcpv6server.sh
 	$(INSTALL) -D -p -m 0755 scripts/$(COMPONENT).sh $(PKGDIR)$(INITDIR)/$(COMPONENT)
 	cd $(PKGDIR) && $(TAR) -czvf ../$(COMPONENT)-$(VERSION).tar.gz .
 	cp $(PKGDIR)../$(COMPONENT)-$(VERSION).tar.gz .

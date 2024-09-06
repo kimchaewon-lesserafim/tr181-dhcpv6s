@@ -10,8 +10,19 @@
                 }
                 parameter 'Interface' = "Device.Logical.Interface.{{i}}.";
                 parameter 'IANAEnable' = true;
+{% if ( lc(Bridge) == 'lan' ) : %}
+                object 'Option' {
+                    instance add('cpe-dhcp-17') {
+                        parameter 'Enable' = true;
+                        parameter 'Tag' = 17;
+                        parameter 'Value' = "$(GW_DHCPV6_OPTION_17_VALUE)";
+                    }
+                }  
+                
+{% endif; %}
             }
 {% endfor; %}
         }
     }
 }
+
