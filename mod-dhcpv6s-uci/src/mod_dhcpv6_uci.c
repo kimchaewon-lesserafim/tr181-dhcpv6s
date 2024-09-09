@@ -70,6 +70,48 @@
 #include "ubus_uci.h"
 
 #define ME "dhcpv6s_uci"
+#define STR_EMPTY(_str) ((_str == NULL) || (_str[0] == '\0'))
+
+/**
+ * @brief
+ * Parse the DHCPv6 option (Option 17) by creating option-code and option-value tuples.
+ * These tuples are stored in the option_parsed variant. Add the Enterprise value to the list of options.
+ *
+ * @param option_list Pointer to the destination configuration variant (`amxc_var_t*`) where parsed data will be stored.
+ * @param option_parsed Pointer to the parsed DHCPv6 Option 17 data (`amxc_var_t*`) containing the vendor-specific information.
+ */
+static void parse_option_17(amxc_var_t* option_list, amxc_var_t* option_parsed) {
+    amxc_var_t* data = GET_ARG(option_parsed, "Data");
+    char* enterprise = amxc_var_dyncast(cstring_t, GET_ARG(option_parsed, "Enterprise"));
+    amxc_var_t vendor_option;
+    amxc_var_init(&vendor_option);
+    amxc_var_set_type(&vendor_option, AMXC_VAR_ID_LIST);
+
+    when_null_trace(option_list, exit, ERROR, "The uci configuration variant list is NULL");
+
+    amxc_var_for_each(opt, data) {
+        amxc_string_t option;
+        amxc_string_init(&option, 0);
+        char* opt_code = amxc_var_dyncast(cstring_t, GET_ARG(opt, "Code"));
+        if(STR_EMPTY(opt_code)) {
+            continue;
+        }
+        const char* opt_data = GET_CHAR(opt, "Data");
+
+        amxc_string_setf(&option, "%s,%s", opt_code, opt_data);
+        amxc_var_add(cstring_t, &vendor_option, amxc_string_get(&option, 0));
+
+        amxc_string_clean(&option);
+        free(opt_code);
+    }
+    amxc_var_add_key(cstring_t, option_list, "enterprise", enterprise);
+    amxc_var_move(option_parsed, &vendor_option);
+
+exit:
+    free(enterprise);
+    amxc_var_clean(&vendor_option);
+    return;
+}
 
 /**
  * @brief
@@ -91,7 +133,6 @@ static int parse_dhcp_option(amxc_var_t* option_parsed, const char* value, uint3
     when_null_trace(option, exit, ERROR, "Unable to create the binary of the option");
 
     dhcpoption_v6parse(option_parsed, tag, length, option);
-
     rv = 0;
 exit:
     free(option);
@@ -119,6 +160,11 @@ static int parse_option(amxc_var_t* option_list, const char* uci_conf_name, cons
     when_str_empty_trace(value, exit, ERROR, "Value is empty, can't parse option %d", option_tag);
 
     when_failed_trace(parse_dhcp_option(&option_parsed, value, option_tag), exit, ERROR, "Failed to parse option %d", option_tag);
+
+    if(option_tag == 17) {
+        parse_option_17(option_list, &option_parsed);
+    }
+
     if(is_llist) {
         amxc_var_add_key(amxc_llist_t, option_list, uci_conf_name, amxc_var_constcast(amxc_llist_t, &option_parsed));
     } else {
@@ -163,6 +209,13 @@ static int uci_pool_set_config_dhcp_options(amxc_var_t* params, amxc_var_t* opti
                 ret = parse_option(options_list, "domain", value, tag, true);
                 if(ret != 0) {
                     SAH_TRACEZ_ERROR(ME, "Unable to parse option 24");
+                }
+                break;
+
+            case 17:
+                ret = parse_option(options_list, "vendor_info", value, tag, true);
+                if(ret != 0) {
+                    SAH_TRACEZ_ERROR(ME, "Unable to parse option 17");
                 }
                 break;
             default:
