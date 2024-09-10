@@ -1,3 +1,9 @@
+dhcpv6s-manager (0.20.9) unstable; urgency=medium
+
+  * [Security][AppArmor] Apparmor must be available on PRPL builds
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 10 Sep 2024 07:22:01 +0000
+
 dhcpv6s-manager (0.20.8) unstable; urgency=medium
 
 
