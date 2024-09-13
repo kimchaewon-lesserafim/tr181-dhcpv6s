@@ -186,6 +186,12 @@ void test_enable_module(UNUSED void** state) {
     amxc_var_add_key(uint8_t, option, "Tag", 24);
     amxc_var_add_key(cstring_t, option, "Value", "0262650A736F66746174686F6D6503636F6D000A736F66746174686F6D6503636F6D000272640A736F66746174686F6D6503636F6D00");
 
+    option = amxc_var_add(amxc_htable_t, options, NULL);
+    amxc_var_add_key(cstring_t, option, "Alias", "option-17");
+    amxc_var_add_key(bool, option, "Enable", true);
+    amxc_var_add_key(uint8_t, option, "Tag", 17);
+    amxc_var_add_key(cstring_t, option, "Value", "00000000000100063030304236420002000b41425633323031323832370003000743523130303041");
+
     amxm_shared_object_t* so = amxm_get_so("self");
     amxm_module_t* mod = NULL;
     amxm_module_add_function(mod, "add-pool", dummy_add_pool);

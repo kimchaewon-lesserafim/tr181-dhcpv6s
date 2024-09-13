@@ -1,0 +1,12 @@
+/**
+ * DHCPv6 Server main object configuration'
+ *
+ * These default files should be synchronized with other
+ * UCI files in the system and other tr181 default files.
+ */
+
+%populate {
+    object 'DHCPv6Server' {
+        parameter 'Enable' = true;
+    }
+}
