@@ -241,17 +241,19 @@ exit:
  */
 static void translate_tr181_to_uci(amxc_var_t* orig, amxc_var_t* dest) {
     amxc_var_t* var = NULL;
+    char val[11] = {0};
 
     when_null_trace(orig, exit, ERROR, "Unable to get DHCPv6 pool parameters.");
     when_null_trace(dest, exit, ERROR, "Return variant not initialised.");
 
     amxc_var_add_key(cstring_t, dest, "dhcpv6", "server");
     amxc_var_add_key(bool, dest, "dns_service", 1);
+    snprintf(val, sizeof(val) - 1, "%u", GET_UINT32(orig, "DSCP"));
+    amxc_var_add_key(cstring_t, dest, "dhcpv6_dscp", val);
 
     amxc_var_add_key(bool, dest, "dhcpv6_na", GET_BOOL(orig, "IANAEnable"));
     amxc_var_add_key(bool, dest, "dhcpv6_pd", GET_BOOL(orig, "IAPDEnable"));
     if(GET_BOOL(orig, "IANAEnable")) {
-        char val[11] = {0};
         snprintf(val, sizeof(val) - 1, "%d", GET_UINT32(orig, "LeaseTime"));
         amxc_var_add_key(cstring_t, dest, "leasetime", val);
         amxc_var_add_key(cstring_t, dest, "start_ipv6", GET_CHAR(orig, "MinAddress"));

@@ -280,6 +280,16 @@
             %persistent uint32 IAPDAddLength;
 
             /**
+             * DSCP value used in DHCPv6 packets header.
+             *
+             * @version 1.0
+             * type: uint32
+             */
+            %protected %persistent uint32 'DSCP' = 0 {
+                on action validate call check_maximum 63;
+            }
+ 
+            /**
              * DHCPv6.Server.Pool.${prefix_}IANAConfig.
              *
              * @version 1.0
@@ -575,7 +585,8 @@
         filter 'path matches "DHCPv6Server\.Pool\.[0-9]+\.$" and
             (contains("parameters.Enable") or
              contains("parameters.IANAEnable") or
-             contains("parameters.IAPDEnable"))';
+             contains("parameters.IAPDEnable") or
+             contains("parameters.DSCP"))';
 
     on event "dm:object-changed" call dhcpv6s_interface_changed
         filter 'path matches "DHCPv6Server\.Pool\.[0-9]+\.$" and
