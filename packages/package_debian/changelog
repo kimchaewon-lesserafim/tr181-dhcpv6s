@@ -1,6 +1,13 @@
 dhcpv6s-manager (0.20.9) unstable; urgency=medium
 
   * [Security][AppArmor] Apparmor must be available on PRPL builds
+  * [dhcpv6 server] Option 17 vendor specific option should be supported
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 25 Sep 2024 09:43:34 +0000
+
+dhcpv6s-manager (0.20.9) unstable; urgency=medium
+
+  * [Security][AppArmor] Apparmor must be available on PRPL builds
 
  -- SAH bot <sahbot@softathome.com>  Tue, 10 Sep 2024 07:22:01 +0000
 

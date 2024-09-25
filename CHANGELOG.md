@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.20.9 - 2024-09-25(09:43:33 +0000)
+
+### Other
+
+- [Security][AppArmor] Apparmor must be available on PRPL builds
+- [dhcpv6 server] Option 17 vendor specific option should be supported
+
 ## Release v0.20.9 - 2024-09-10(07:21:59 +0000)
 
 ### Other
