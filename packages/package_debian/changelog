@@ -1,3 +1,9 @@
+dhcpv6s-manager (0.20.10) unstable; urgency=medium
+
+  * - [tr181-dhcpv6server] DSCP value in dhcpv6 packet
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 30 Sep 2024 18:21:31 +0000
+
 dhcpv6s-manager (0.20.9) unstable; urgency=medium
 
   * [Security][AppArmor] Apparmor must be available on PRPL builds
