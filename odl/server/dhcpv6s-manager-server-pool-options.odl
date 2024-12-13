@@ -1,7 +1,7 @@
 %define {
     select DHCPv6Server {
         select Pool {
-            %persistent object '${prefix_}DNS' {
+            %persistent object '${global_vendor_prefix_}DNS' {
                 on action destroy call dhcpv6s_pool_option_23_destroy;
 
                 /**
@@ -43,7 +43,7 @@
 
 %populate {
     on event "dm:object-changed" call dhcpv6s_pool_option_23_changed
-        filter 'path matches "^DHCPv6Server\.Pool\.[0-9]+\.${prefix_}DNS\.$" and
+        filter 'path matches "^DHCPv6Server\.Pool\.[0-9]+\.${global_vendor_prefix_}DNS\.$" and
             (contains("parameters.DNSMode") or
             contains("parameters.StaticServers"))';
 
@@ -52,5 +52,5 @@
             contains("parameters.Interface")';
     
     on event "dm:object-added" call dhcpv6s_pool_option_23_changed
-        filter 'path matches "^DHCPv6Server\.Pool\.[0-9]+\.${prefix_}DNS\.$"';
+        filter 'path matches "^DHCPv6Server\.Pool\.[0-9]+\.${global_vendor_prefix_}DNS\.$"';
 }

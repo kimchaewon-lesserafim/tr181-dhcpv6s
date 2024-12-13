@@ -110,7 +110,7 @@ static amxd_status_t fill_data_for_controller(amxc_var_t* data, server_info_t* i
     amxd_status_t status = amxd_status_unknown_error;
     amxc_var_t* params = NULL;
     amxc_var_t* opt_var = NULL;
-    const char* prefix = GET_CHAR(amxo_parser_get_config(dhcp6_get_parser(), "prefix_"), NULL);
+    const char* prefix = GET_CHAR(amxo_parser_get_config(dhcp6_get_parser(), "global_vendor_prefix_"), NULL);
     when_null_trace(prefix, exit, ERROR, "Cannot get plugin prefix");
 
     when_null_trace(data, exit, ERROR, "No data to be filled for the controller.");
