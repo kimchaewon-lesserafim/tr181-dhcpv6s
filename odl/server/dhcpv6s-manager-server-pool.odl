@@ -290,11 +290,11 @@
             }
  
             /**
-             * DHCPv6.Server.Pool.${prefix_}IANAConfig.
+             * DHCPv6.Server.Pool.${global_vendor_prefix_}IANAConfig.
              *
              * @version 1.0
              */
-             %persistent object '${prefix_}IANAConfig' {
+             %persistent object '${global_vendor_prefix_}IANAConfig' {
                 on action validate call is_min_addr_lower_than_max;
                 /**
                 * First IPv6 Address of the Pool
@@ -609,7 +609,7 @@
         filter 'path matches "^DHCPv6Server\.Pool\.[0-9]+\.Option\.[0-9]+\.$"';
 
     on event "dm:object-changed" call dhcpv6s_ia_changed
-        filter 'path matches "^DHCPv6Server\.Pool\.[0-9]+\.${prefix_}IANAConfig\.$"';
+        filter 'path matches "^DHCPv6Server\.Pool\.[0-9]+\.${global_vendor_prefix_}IANAConfig\.$"';
 }
 
 include "server/dhcpv6s-manager-server-pool-options.odl";

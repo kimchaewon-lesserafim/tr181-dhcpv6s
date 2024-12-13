@@ -1,6 +1,6 @@
 %config {
     name = "dhcpv6s-manager";
-    prefix_ = "";
+    global_vendor_prefix_ = "";
 
 }
 
