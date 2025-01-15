@@ -73,6 +73,7 @@ int main(void) {
         cmocka_unit_test_setup_teardown(test_pool_enable, test_setup, test_teardown),
         cmocka_unit_test_setup_teardown(test_pool_interface, test_setup, test_teardown),
         cmocka_unit_test_setup_teardown(test_pool_options, test_setup, test_teardown),
+        cmocka_unit_test_setup_teardown(test_pool_options_passthrough, test_setup, test_teardown),
         cmocka_unit_test_setup_teardown(test_pool_helper_option_23, test_setup, test_teardown),
         cmocka_unit_test_setup_teardown(test_pool_iana_config, test_setup, test_teardown)
     };

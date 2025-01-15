@@ -129,7 +129,7 @@ void test_pool_options(UNUSED void** state) {
     assert_dm_param_equal(cstring_t, "DHCPv6Server.Pool.lan.", "Status", "Enabled");
 
     expect_amxm_execute_function_module_nb("enable-pool", 1);
-    assert_dm_add_pool_option_and_sync("DHCPv6Server.Pool.lan.Option.", 1, "test-value");
+    assert_dm_add_pool_option_and_sync("DHCPv6Server.Pool.lan.Option.", 1, "test-value", "");
     assert_dm_param_equal(uint32_t, "DHCPv6Server.Pool.lan.Option.cpe-Option-2.", "Tag", 1);
     assert_dm_param_equal(cstring_t, "DHCPv6Server.Pool.lan.Option.cpe-Option-2.", "Value", "test-value");
 
@@ -151,6 +151,43 @@ void test_pool_helper_option_23(UNUSED void** state) {
     assert_dm_set_param_and_sync(cstring_t, "DHCPv6Server.Pool.lan.DNS.", "DNSMode", "");
     assert_dm_param_equal(cstring_t, "DHCPv6Server.Pool.lan.DNS.", "DNSServers", "fe80::01,2102::65");
     assert_dm_param_equal(cstring_t, "DHCPv6Server.Pool.lan.Option.[Tag == 23].", "Value", "fe80000000000000000000000000000121020000000000000000000000000065");
+}
+
+void test_pool_options_passthrough(UNUSED void** state) {
+    assert_dm_param_equal(bool, "DHCPv6Server.Pool.lan.", "Enable", true);
+    assert_dm_param_equal(cstring_t, "DHCPv6Server.Pool.lan.", "Status", "Enabled");
+
+    expect_amxm_execute_function_module_nb("enable-pool", 2);
+    assert_dm_add_pool_option_and_sync("DHCPv6Server.Pool.lan.Option.", 18, "test-value", "DHCPv6Client.Client.lan.");
+    assert_dm_param_equal(uint32_t, "DHCPv6Server.Pool.lan.Option.[Tag == 18].", "Tag", 18);
+    assert_dm_param_equal(cstring_t, "DHCPv6Server.Pool.lan.Option.[Tag == 18].", "Value", "test-value");
+    assert_dm_param_equal(cstring_t, "DHCPv6Server.Pool.lan.Option.[Tag == 18].", "PassthroughClientValue", "test-value-1");
+
+    // Update ReceivedOption value from DHCPv6Client
+    expect_amxm_execute_function_module_nb("enable-pool", 1);
+    assert_dm_set_param_and_sync(cstring_t, "DHCPv6Client.Client.lan.ReceivedOption.cpe-ReceivedOption-1.", "Value", "test-value-2");
+    assert_dm_param_equal(cstring_t, "DHCPv6Server.Pool.lan.Option.[Tag == 18].", "PassthroughClientValue", "test-value-2");
+
+    // Delete ReceivedOption from DHCPv6Client
+    expect_amxm_execute_function_module_nb("enable-pool", 1);
+    assert_dm_remove_instance_and_sync("DHCPv6Client.Client.lan.ReceivedOption.", "cpe-ReceivedOption-1");
+    assert_dm_param_equal(cstring_t, "DHCPv6Server.Pool.lan.Option.[Tag == 18].", "PassthroughClientValue", "");
+
+    // Restore ReceivedOption from DHCPv6Client but with different tag (nothing should happen)
+    assert_dm_add_received_option_and_sync("DHCPv6Client.Client.lan.ReceivedOption.", "cpe-ReceivedOption-2", 15, "test-value-3");
+    assert_dm_param_equal(cstring_t, "DHCPv6Server.Pool.lan.Option.[Tag == 18].", "PassthroughClientValue", "");
+
+    // Delete it again and restore it with correct tag
+    assert_dm_remove_instance_and_sync("DHCPv6Client.Client.lan.ReceivedOption.", "cpe-ReceivedOption-2");
+    assert_dm_param_equal(cstring_t, "DHCPv6Server.Pool.lan.Option.[Tag == 18].", "PassthroughClientValue", "");
+    expect_amxm_execute_function_module_nb("enable-pool", 1);
+    assert_dm_add_received_option_and_sync("DHCPv6Client.Client.lan.ReceivedOption.", "cpe-ReceivedOption-3", 18, "test-value-4");
+    assert_dm_param_equal(cstring_t, "DHCPv6Server.Pool.lan.Option.[Tag == 18].", "PassthroughClientValue", "test-value-4");
+
+    // Set PassthroughClientValue to not yet existing DHCPv6Client
+    expect_amxm_execute_function_module_nb("enable-pool", 2);
+    assert_dm_set_param_and_sync(cstring_t, "DHCPv6Server.Pool.lan.Option.[Tag == 18].", "PassthroughClient", "DHCPv6Client.Client.3.");
+    assert_dm_param_equal(cstring_t, "DHCPv6Server.Pool.lan.Option.[Tag == 18].", "PassthroughClientValue", "");
 }
 
 void test_pool_iana_config(UNUSED void** state) {

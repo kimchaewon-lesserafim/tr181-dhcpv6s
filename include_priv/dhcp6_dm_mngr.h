@@ -68,6 +68,8 @@ extern "C" {
 
 #include "dhcp6_priv.h"
 #include "dm_dhcp6.h"
+#include "dhcp6_server_info.h"
+#include "dhcp6_option_info.h"
 
 int PRIVATE dhcp6s_dm_mngr_init(void);
 int PRIVATE dhcp6s_dm_mngr_clean(void);
@@ -90,6 +92,7 @@ amxd_status_t PRIVATE disable_pool(amxd_object_t* pool);
 amxd_status_t PRIVATE enable_pool(amxd_object_t* pool);
 amxd_status_t PRIVATE sync_pool_status(amxd_object_t* pool);
 void dm_mngr_update_option_23(amxd_object_t* pool, amxd_object_t* dns);
+amxd_status_t dm_mngr_update_passthrough(amxd_object_t* option, const char* value);
 
 // leases related
 int dm_mngr_set_leases(const char* function_name,

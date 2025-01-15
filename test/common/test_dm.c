@@ -197,7 +197,7 @@ void assert_dm_object_exist(const char* path) {
     assert_non_null(object);
 }
 
-void assert_dm_add_pool_option_and_sync(const char* path, int tag, const char* value) {
+void assert_dm_add_pool_option_and_sync(const char* path, int tag, const char* value, const char* passthrough_client) {
     amxd_trans_t trans;
 
     when_failed(amxd_trans_init(&trans), exit);
@@ -206,6 +206,7 @@ void assert_dm_add_pool_option_and_sync(const char* path, int tag, const char* v
     when_failed(amxd_trans_set_value(bool, &trans, "Enable", true), exit);
     when_failed(amxd_trans_set_value(uint32_t, &trans, "Tag", tag), exit);
     when_failed(amxd_trans_set_value(cstring_t, &trans, "Value", value), exit);
+    when_failed(amxd_trans_set_value(cstring_t, &trans, "PassthroughClient", passthrough_client), exit);
     when_failed(amxd_trans_apply(&trans, amxut_bus_dm()), exit);
 exit:
     amxd_trans_clean(&trans);
@@ -226,7 +227,21 @@ exit:
     amxd_trans_clean(&trans);
     amxut_bus_handle_events();
 }
-void assert_dm_remove_pool_and_sync(const char* path, const char* alias) {
+
+void assert_dm_add_received_option_and_sync(const char* path, const char* alias, int tag, const char* value) {
+    amxd_trans_t trans;
+    when_failed(amxd_trans_init(&trans), exit);
+    when_failed(amxd_trans_select_pathf(&trans, path), exit);
+    when_failed(amxd_trans_add_inst(&trans, 0, alias), exit);
+    when_failed(amxd_trans_set_value(uint32_t, &trans, "Tag", tag), exit);
+    when_failed(amxd_trans_set_value(cstring_t, &trans, "Value", value), exit);
+    when_failed(amxd_trans_apply(&trans, amxut_bus_dm()), exit);
+exit:
+    amxd_trans_clean(&trans);
+    amxut_bus_handle_events();
+}
+
+void assert_dm_remove_instance_and_sync(const char* path, const char* alias) {
     amxd_trans_t trans;
 
     when_failed(amxd_trans_init(&trans), exit);

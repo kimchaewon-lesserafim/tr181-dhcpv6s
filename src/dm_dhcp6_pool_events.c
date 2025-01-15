@@ -171,11 +171,12 @@ void _print_event(UNUSED const char* const sig_name,
     amxc_var_log(data);
 }
 
-void _dhcpv6s_option_add_or_remove(UNUSED const char* const event_name,
+void _dhcpv6s_option_add_or_remove(const char* const event_name,
                                    const amxc_var_t* const event_data,
                                    UNUSED void* const priv) {
     amxd_object_t* pool = NULL;
     amxd_object_t* option_templ = NULL;
+    amxd_object_t* option = NULL;
     amxd_dm_t* dm = NULL;
     server_info_t* info = NULL;
     bool enabled = false;
@@ -192,6 +193,15 @@ void _dhcpv6s_option_add_or_remove(UNUSED const char* const event_name,
 
     info = (server_info_t*) pool->priv;
     when_null_trace(info, exit, ERROR, "DHCPv6 pool private data is NULL");
+
+    option = amxd_object_get_instance(option_templ, NULL, GET_UINT32(event_data, "index"));
+
+    if(strcmp(event_name, "dm:instance-added") == 0) {
+        option_info_create(option);
+        sync_passthrough_option(option);
+    } else if(strcmp(event_name, "dm:instance-removed") == 0) {
+        option_info_clean(NULL, option, NULL);
+    }
 
     if((info->flags.bit.enable == 1) && enabled) {
         when_failed_trace(sync_pool_status(pool), exit, ERROR, "Failed to sync DHCPv6 pool status");
@@ -218,6 +228,8 @@ void _dhcpv6s_option_changed(UNUSED const char* const event_name,
 
     info = (server_info_t*) pool->priv;
     when_null_trace(info, exit, ERROR, "DHCPv6 pool private data is NULL");
+
+    sync_passthrough_option(option);
 
     if(info->flags.bit.enable == 1) {
         when_failed_trace(sync_pool_status(pool), exit, ERROR, "Failed to update DHCPv6 pool status");
