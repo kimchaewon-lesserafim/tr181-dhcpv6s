@@ -285,7 +285,7 @@
              * @version 1.0
              * type: uint32
              */
-            %protected %persistent uint32 'DSCP' = 0 {
+            %protected %persistent uint32 'DSCP' = 0x30 {
                 on action validate call check_maximum 63;
             }
  
