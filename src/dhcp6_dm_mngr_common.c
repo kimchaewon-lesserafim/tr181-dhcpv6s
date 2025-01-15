@@ -150,7 +150,12 @@ static amxd_status_t fill_data_for_controller(amxc_var_t* data, server_info_t* i
     amxd_object_for_each(instance, it, amxd_object_findf(info->obj, ".Option.")) {
         amxd_object_t* option = amxc_container_of(it, amxd_object_t, it);
         amxc_var_t* option_list = amxc_var_add(amxc_htable_t, opt_var, NULL);
-        amxd_object_get_params(option, option_list, amxd_dm_access_public);
+        const char* passthrough_value = NULL;
+        amxd_object_get_params(option, option_list, amxd_dm_access_protected);
+        passthrough_value = GET_CHAR(option_list, "PassthroughClientValue");
+        if(!str_empty(passthrough_value)) {
+            amxc_var_set(cstring_t, GET_ARG(option_list, "Value"), passthrough_value);
+        }
     }
 
 exit:

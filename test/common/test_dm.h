@@ -95,9 +95,10 @@ void assert_dm_param_equal_amxc_ts_t(const char* path, const char* param, const 
 void assert_dm_null_object(const char* path);
 void assert_dm_object_exist(const char* path);
 
-void assert_dm_add_pool_option_and_sync(const char* path, int tag, const char* value);
+void assert_dm_add_pool_option_and_sync(const char* path, int tag, const char* value, const char* passthrough_client);
 void assert_dm_add_pool_and_sync(const char* path, const char* alias);
-void assert_dm_remove_pool_and_sync(const char* path, const char* alias);
+void assert_dm_add_received_option_and_sync(const char* path, const char* alias, int tag, const char* value);
+void assert_dm_remove_instance_and_sync(const char* path, const char* alias);
 #ifdef __cplusplus
 }
 #endif

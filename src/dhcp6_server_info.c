@@ -69,6 +69,7 @@
 #include <amxd/amxd_transaction.h>
 
 #include "dhcp6_server_info.h"
+#include "dhcp6_option_info.h"
 #include "dm_dhcp6.h"
 #include "dhcp6_priv.h"
 
@@ -241,6 +242,9 @@ exit:
  */
 void server_info_clear(server_info_t* info) {
     when_null_trace(info, exit, WARNING, "Info given is null");
+
+    amxd_object_for_all(info->obj, ".Option.*", option_info_clean, info);
+
     if(info->q_prefix != NULL) {
         netmodel_closeQuery(info->q_prefix);
         info->q_prefix = NULL;

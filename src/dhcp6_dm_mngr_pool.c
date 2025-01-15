@@ -61,12 +61,11 @@
 ****************************************************************************/
 
 #include <stdlib.h>
+#include <string.h>
 #include <arpa/inet.h>
 
 #include "dhcp6_dm_mngr.h"
 #include "dm_dhcp6.h"
-
-#define str_empty(x) (x == NULL || *x == 0)
 
 /**
  * @brief
@@ -116,6 +115,28 @@ amxd_status_t disable_pool(amxd_object_t* pool) {
     server_info_disable(pool);
     when_failed_trace(status, exit, ERROR, "Cannot sync status.");
 exit:
+    return status;
+}
+
+amxd_status_t dm_mngr_update_passthrough(amxd_object_t* option, const char* value) {
+    amxd_trans_t trans;
+    amxd_status_t status = amxd_status_unknown_error;
+
+    SAH_TRACEZ_INFO(ME, "Updating %s.PassthroughClientValue to '%s'", amxd_object_get_path(option, AMXD_OBJECT_NAMED), value);
+
+    amxd_trans_init(&trans);
+
+    when_null_trace(option, exit, ERROR, "Cannot get option object.");
+    when_null_trace(value, exit, ERROR, "Cannot get option value.");
+
+    amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
+    amxd_trans_set_attr(&trans, amxd_tattr_change_prot, true);
+    amxd_trans_select_object(&trans, option);
+    amxd_trans_set_value(cstring_t, &trans, "PassthroughClientValue", value);
+    status = amxd_trans_apply(&trans, dhcp6_get_dm());
+    when_failed_trace(status, exit, ERROR, "Cannot update PassthroughClientValue.");
+exit:
+    amxd_trans_clean(&trans);
     return status;
 }
 

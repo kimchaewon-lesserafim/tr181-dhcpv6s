@@ -149,6 +149,8 @@ int test_setup(void** state) {
 
     load_external_definition(parser);
 
+    amxut_dm_load_odl("../common/defaults.d/02_client_receivedoption.odl");
+
     // first set to disable then call back enable the pool
     expect_amxm_execute_function_module_nb("disable-pool", 1);
     expect_amxm_execute_function_module_nb("enable-pool", 2);
