@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.20.11 - 2025-01-16(14:34:34 +0000)
+
+### Other
+
+- [dhcpv6-server] A subset of option received in wan side should be available on lan side
+- adapt synt to prpl-foundation
+
 ## Release v0.20.10 - 2024-09-30(18:21:30 +0000)
 
 ### Other
