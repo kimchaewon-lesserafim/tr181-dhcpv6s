@@ -64,6 +64,7 @@
 
 #include "dm_dhcp6.h"
 #include "dhcp6_dm_mngr.h"
+#include "dhcp6_option_info.h"
 
 /**
  * @brief

@@ -285,7 +285,7 @@
              * @version 1.0
              * type: uint32
              */
-            %protected %persistent uint32 'DSCP' = 0 {
+            %protected %persistent uint32 'DSCP' = 0x30 {
                 on action validate call check_maximum 63;
             }
  
@@ -570,6 +570,18 @@
                  */
                 %persistent string PassthroughClient = "" {
                     on action validate call check_maximum_length 256;
+                    on action validate call matches_regexp "^$|^(Device\.DHCPv6|DHCPv6Client)\.Client\.[0-9A-Za-z]+\.$";
+                }
+
+                /**
+                 * Hexbinary encoded option value from Passthrough Client
+                 *
+                 * @version 1.0
+                 * type: hexBinary(65535)
+                 */
+                %protected %read-only string PassthroughClientValue = "" {
+                    on action validate call check_maximum_length 65535;
+                    on action validate call matches_regexp "^[0-9A-Fa-f]+$";
                 }
             }
         }

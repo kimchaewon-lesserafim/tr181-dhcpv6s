@@ -91,6 +91,6 @@ void test_pool_remove(UNUSED void** state) {
     assert_dm_param_equal(cstring_t, "DHCPv6Server.Pool.lan.", "Status", "Enabled");
 
     expect_amxm_execute_function_module_nb("disable-pool", 1);
-    assert_dm_remove_pool_and_sync("DHCPv6Server.Pool.", "lan");
+    assert_dm_remove_instance_and_sync("DHCPv6Server.Pool.", "lan");
     assert_dm_null_object("DHCPv6Server.Pool.lan.");
 }

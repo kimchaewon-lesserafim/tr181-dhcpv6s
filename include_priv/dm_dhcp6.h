@@ -91,6 +91,8 @@ extern "C" {
         X = NULL; \
 } while(0);
 
+#define str_empty(x) (x == NULL || *x == 0)
+
 void _dhcpv6s_pool_added(const char* const event_name,
                          const amxc_var_t* const event_data,
                          void* const priv);

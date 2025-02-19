@@ -1,0 +1,14 @@
+%populate {
+    object 'DHCPv6Client' {
+        object 'Client' {
+            instance add('lan') {
+                object 'ReceivedOption' {
+                    instance add('cpe-ReceivedOption-1') {
+                        parameter 'Tag' = 18;
+                        parameter 'Value' = "test-value-1";
+                    }
+                }
+            }
+        }
+    }
+}
