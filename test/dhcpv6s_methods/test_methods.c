@@ -86,16 +86,16 @@ void test_set_leases(UNUSED void** state) {
     assert_dm_param_equal(bool, "DHCPv6Server.Pool.lan.", "Enable", true);
     assert_dm_param_equal(cstring_t, "DHCPv6Server.Pool.lan.", "Status", "Enabled");
 
-    set_expected_dns_set_arg(&expected_args, "Device.Logical.Interface.2.", "2001::100", 0);
+    set_expected_dns_set_arg(&expected_args, "Device.Logical.Interface.2", "2001::100", 0);
     expect_check(_SetHost, args, host_equal_check, &expected_args);
-    set_expected_dns_set_arg(&expected_args_2, "Device.Logical.Interface.2.", "2001::100", 1);
+    set_expected_dns_set_arg(&expected_args_2, "Device.Logical.Interface.2", "2001::100", 1);
     expect_check(_SetHost, args, host_equal_check, &expected_args_2);
     send_leases_and_sync("dummy-interface", "42", "2001::100", "2001::", 0);
     assert_leases("lan", 1, "42", 1, "2001::100", "2001::", 0);
     amxc_var_clean(&expected_args);
     amxc_var_clean(&expected_args_2);
     // update of the lease
-    set_expected_dns_set_arg(&expected_args, "Device.Logical.Interface.2.", "2001::50", 1);
+    set_expected_dns_set_arg(&expected_args, "Device.Logical.Interface.2", "2001::50", 1);
     expect_check(_SetHost, args, host_equal_check, &expected_args);
     send_leases_and_sync("dummy-interface", "42", "2001::50", "2002::", 0);
     assert_leases("lan", 1, "42", 2, "2001::50", "2002::", 0);
@@ -105,9 +105,9 @@ void test_set_leases(UNUSED void** state) {
 
     set_expected_dns_remove_arg(&expected_args);
     expect_check(_RemoveHost, args, host_equal_check, &expected_args);
-    set_expected_dns_set_arg(&expected_args_2, "Device.Logical.Interface.2.", "2001::110", 0);
+    set_expected_dns_set_arg(&expected_args_2, "Device.Logical.Interface.2", "2001::110", 0);
     expect_check(_SetHost, args, host_equal_check, &expected_args_2);
-    set_expected_dns_set_arg(&expected_args_3, "Device.Logical.Interface.2.", "2001::110", 1);
+    set_expected_dns_set_arg(&expected_args_3, "Device.Logical.Interface.2", "2001::110", 1);
     expect_check(_SetHost, args, host_equal_check, &expected_args_3);
     send_leases_and_sync("dummy-interface", "45", "2001::110", "2001::", 0);
     assert_leases("lan", 2, "45", 1, "2001::110", "2001::", 0);
@@ -123,9 +123,9 @@ void test_disable_pool(UNUSED void** state) {
     assert_dm_param_equal(bool, "DHCPv6Server.Pool.lan.", "Enable", true);
     assert_dm_param_equal(cstring_t, "DHCPv6Server.Pool.lan.", "Status", "Enabled");
 
-    set_expected_dns_set_arg(&expected_args, "Device.Logical.Interface.2.", "2001::100", 0);
+    set_expected_dns_set_arg(&expected_args, "Device.Logical.Interface.2", "2001::100", 0);
     expect_check(_SetHost, args, host_equal_check, &expected_args);
-    set_expected_dns_set_arg(&expected_args_2, "Device.Logical.Interface.2.", "2001::100", 1);
+    set_expected_dns_set_arg(&expected_args_2, "Device.Logical.Interface.2", "2001::100", 1);
     expect_check(_SetHost, args, host_equal_check, &expected_args_2);
     send_leases_and_sync("dummy-interface", "42", "2001::100", "2001::", 0);
     assert_leases("lan", 1, "42", 1, "2001::100", "2001::", 0);

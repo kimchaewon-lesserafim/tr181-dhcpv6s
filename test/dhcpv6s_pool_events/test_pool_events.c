@@ -120,7 +120,7 @@ void test_pool_interface(UNUSED void** state) {
     // one more disable as interface for the shutdown of the backend
     expect_amxm_execute_function_module_nb("disable-pool", 2);
     expect_amxm_execute_function_module_nb("enable-pool", 2);
-    assert_dm_set_param_and_sync(csv_string_t, "DHCPv6Server.Pool.lan.", "Interface", "Device.Logical.Interface.3.");
+    assert_dm_set_param_and_sync(csv_string_t, "DHCPv6Server.Pool.lan.", "Interface", "Device.Logical.Interface.3");
     assert_dm_param_equal(cstring_t, "DHCPv6Server.Pool.lan.", "Status", "Enabled");
 }
 

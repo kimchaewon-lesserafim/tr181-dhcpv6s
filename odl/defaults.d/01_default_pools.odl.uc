@@ -8,7 +8,7 @@
                 parameter 'Enable' = true {
                     userflags %usersetting;
                 }
-                parameter 'Interface' = "Device.Logical.Interface.{{i}}.";
+                parameter 'Interface' = "Device.Logical.Interface.{{i}}";
                 parameter 'IANAEnable' = true;
 {% if ( lc(Bridge) == 'lan' ) : %}
                 object 'Option' {

@@ -220,7 +220,7 @@ void assert_dm_add_pool_and_sync(const char* path, const char* alias) {
     when_failed(amxd_trans_select_pathf(&trans, path), exit);
     when_failed(amxd_trans_add_inst(&trans, 0, alias), exit);
     when_failed(amxd_trans_set_value(bool, &trans, "Enable", true), exit);
-    when_failed(amxd_trans_set_value(cstring_t, &trans, "Interface", "Device.Logical.Interface.dummy."), exit);
+    when_failed(amxd_trans_set_value(cstring_t, &trans, "Interface", "Device.Logical.Interface.dummy"), exit);
     when_failed(amxd_trans_set_value(bool, &trans, "IANAEnable", true), exit);
     when_failed(amxd_trans_apply(&trans, amxut_bus_dm()), exit);
 exit:

@@ -5,14 +5,14 @@
                 parameter 'Enable' = true {
                     userflags %usersetting;
                 }
-                parameter 'Interface' = "Device.Logical.Interface.2.";
+                parameter 'Interface' = "Device.Logical.Interface.2";
                 parameter 'IANAEnable' = true;
             }
             instance add('guest') {
                 parameter 'Enable' = true {
                     userflags %usersetting;
                 }
-                parameter 'Interface' = "Device.Logical.Interface.3.";
+                parameter 'Interface' = "Device.Logical.Interface.3";
                 parameter 'IANAEnable' = true;
             }
         }

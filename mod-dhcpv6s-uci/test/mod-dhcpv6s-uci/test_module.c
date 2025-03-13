@@ -175,7 +175,7 @@ void test_enable_module(UNUSED void** state) {
     params = amxc_var_add_key(amxc_htable_t, &data, "parameters", NULL);
     amxc_var_add_key(cstring_t, params, "Alias", "dummy");
     amxc_var_add_key(cstring_t, params, "dhcpv6s181alias", "dummy");
-    amxc_var_add_key(cstring_t, params, "Interface", "IP,Interface.3.");
+    amxc_var_add_key(cstring_t, params, "Interface", "IP.Interface.3");
     amxc_var_add_key(cstring_t, params, "DNS", "fe80:::::/64,fe80:::::1/64");
     amxc_var_add_key(cstring_t, params, "NTP", "fe80:::::/64,fe80:::::1/64");
 
@@ -211,7 +211,7 @@ void test_disable_module(UNUSED void** state) {
     params = amxc_var_add_key(amxc_htable_t, &data, "parameters", NULL);
     amxc_var_add_key(cstring_t, params, "Alias", "dummy");
     amxc_var_add_key(cstring_t, params, "dhcpv6s181alias", "dummy");
-    amxc_var_add_key(cstring_t, params, "Interface", "IP,Interface.3.");
+    amxc_var_add_key(cstring_t, params, "Interface", "IP.Interface.3");
     amxc_var_add_key(cstring_t, params, "DNS", "fe80:::::/64,fe80:::::1/64");
     amxc_var_add_key(cstring_t, params, "NTP", "fe80:::::/64,fe80:::::1/64");
 
