@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.20.12 - 2025-03-13(14:56:46 +0000)
+
+### Other
+
+- fix DHCPv6 Server
+
 ## Release v0.20.11 - 2025-01-16(14:34:34 +0000)
 
 ### Other

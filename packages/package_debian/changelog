@@ -1,3 +1,9 @@
+dhcpv6s-manager (0.20.12) unstable; urgency=medium
+
+  * fix DHCPv6 Server
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 13 Mar 2025 14:56:46 +0000
+
 dhcpv6s-manager (0.20.11) unstable; urgency=medium
 
   * [dhcpv6-server] A subset of option received in wan side should be available on lan side
