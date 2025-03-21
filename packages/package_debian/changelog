@@ -1,3 +1,9 @@
+dhcpv6s-manager (0.21.0) unstable; urgency=medium
+
+  * Replace X_PRPL-COM by X_PRPLWARE-COM
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 21 Mar 2025 14:16:35 +0000
+
 dhcpv6s-manager (0.20.12) unstable; urgency=medium
 
   * fix DHCPv6 Server
