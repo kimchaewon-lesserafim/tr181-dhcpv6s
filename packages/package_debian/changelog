@@ -1,3 +1,9 @@
+dhcpv6s-manager (0.21.1) unstable; urgency=medium
+
+  * DHCPv6 server in error state
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 27 Mar 2025 14:55:28 +0000
+
 dhcpv6s-manager (0.21.0) unstable; urgency=medium
 
   * Replace X_PRPL-COM by X_PRPLWARE-COM
