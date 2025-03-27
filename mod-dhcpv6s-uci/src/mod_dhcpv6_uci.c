@@ -300,7 +300,7 @@ static int uci_config_delete_lists(const char* alias) {
     amxc_var_add(cstring_t, &uci_args, "domain");
 
     retval = uci_call("delete", "dhcp", alias, "dhcp", &uci_args, &ret);
-    when_failed_trace(retval, exit, ERROR, "Unable to delete dhcpv6 list parameters.");
+    when_false_trace(retval == amxd_status_ok || retval == amxd_status_object_not_found, exit, ERROR, "Unable to delete dhcpv6 list parameters.");
 
     retval = 0;
 exit:
