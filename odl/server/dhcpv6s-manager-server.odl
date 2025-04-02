@@ -34,7 +34,10 @@
          * @version 1.0
          * type: bool
          */
-        %persistent bool Enable = True;
+        %persistent bool Enable {
+            default true;
+            userflags %upc;
+        }
     }
 }
 
