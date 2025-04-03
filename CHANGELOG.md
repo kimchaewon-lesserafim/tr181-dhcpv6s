@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.21.2 - 2025-04-03(08:12:41 +0000)
+
+### Other
+
+- Make the DHCPv6Server.Enable parameter upgrade persistent
+
 ## Release v0.21.1 - 2025-03-27(14:55:28 +0000)
 
 ### Other
