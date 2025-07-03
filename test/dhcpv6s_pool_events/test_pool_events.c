@@ -91,20 +91,24 @@ void test_pool_enable(UNUSED void** state) {
     assert_dm_set_param_and_sync(bool, "DHCPv6Server.Pool.lan.", "Enable", true);
     assert_dm_param_equal(cstring_t, "DHCPv6Server.Pool.lan.", "Status", "Enabled");
 
-    expect_amxm_execute_function_module_nb("enable-pool", 1);
+    expect_amxm_execute_function_module_nb("disable-pool", 1);
+    expect_amxm_execute_function_module_nb("enable-pool", 2);
     assert_dm_set_param_and_sync(bool, "DHCPv6Server.Pool.lan.", "IANAEnable", false);
     assert_dm_param_equal(cstring_t, "DHCPv6Server.Pool.lan.", "Status", "Enabled");
 
-    expect_amxm_execute_function_module_nb("enable-pool", 1);
+    expect_amxm_execute_function_module_nb("disable-pool", 1);
+    expect_amxm_execute_function_module_nb("enable-pool", 2);
     assert_dm_set_param_and_sync(bool, "DHCPv6Server.Pool.lan.", "IANAEnable", true);
     assert_dm_param_equal(cstring_t, "DHCPv6Server.Pool.lan.", "Status", "Enabled");
 
     // IAPDEnable is false by default on lan pool
-    expect_amxm_execute_function_module_nb("enable-pool", 1);
+    expect_amxm_execute_function_module_nb("disable-pool", 1);
+    expect_amxm_execute_function_module_nb("enable-pool", 2);
     assert_dm_set_param_and_sync(bool, "DHCPv6Server.Pool.lan.", "IAPDEnable", true);
     assert_dm_param_equal(cstring_t, "DHCPv6Server.Pool.lan.", "Status", "Enabled");
 
-    expect_amxm_execute_function_module_nb("enable-pool", 1);
+    expect_amxm_execute_function_module_nb("disable-pool", 1);
+    expect_amxm_execute_function_module_nb("enable-pool", 2);
     assert_dm_set_param_and_sync(bool, "DHCPv6Server.Pool.lan.", "IAPDEnable", false);
     assert_dm_param_equal(cstring_t, "DHCPv6Server.Pool.lan.", "Status", "Enabled");
 }
@@ -198,4 +202,33 @@ void test_pool_iana_config(UNUSED void** state) {
     assert_dm_set_param_and_sync(int32_t, "DHCPv6Server.Pool.lan.IANAConfig.", "LeaseTime", 1000);
 
     assert_dm_param_equal(int32_t, "DHCPv6Server.Pool.lan.IANAConfig.", "LeaseTime", 1000);
+}
+
+void test_pool_manual_prefixes(UNUSED void** state) {
+    assert_dm_param_equal(cstring_t, "DHCPv6Server.Pool.lan.", "IANAManualPrefixes", "");
+    assert_dm_param_equal(cstring_t, "DHCPv6Server.Pool.lan.", "IAPDManualPrefixes", "");
+
+    // Set IANAManualPrefixes  -> Expect the static prefix is added to IANAPrefixes list
+    expect_amxm_execute_function_module_nb("disable-pool", 1);
+    expect_amxm_execute_function_module_nb("enable-pool", 2);
+    assert_dm_set_param_and_sync(cstring_t, "DHCPv6Server.Pool.lan.", "IANAManualPrefixes", "Device.IP.Interface.1.IPv6Prefix.2");
+    assert_dm_param_equal(cstring_t, "DHCPv6Server.Pool.lan.", "Status", "Enabled");
+    assert_dm_param_equal(cstring_t, "DHCPv6Server.Pool.lan.", "IANAPrefixes", "Device.IP.Interface.1.IPv6Prefix.1,Device.IP.Interface.1.IPv6Prefix.2");
+    assert_dm_param_equal(cstring_t, "DHCPv6Server.Pool.lan.", "IAPDPrefixes", "");
+
+    // Remove IANAManualPrefixes -> Expect the static prefix is removed from IANAPrefixes list
+    expect_amxm_execute_function_module_nb("disable-pool", 1);
+    expect_amxm_execute_function_module_nb("enable-pool", 2);
+    assert_dm_set_param_and_sync(cstring_t, "DHCPv6Server.Pool.lan.", "IANAManualPrefixes", "");
+    assert_dm_param_equal(cstring_t, "DHCPv6Server.Pool.lan.", "Status", "Enabled");
+    assert_dm_param_equal(cstring_t, "DHCPv6Server.Pool.lan.", "IANAPrefixes", "Device.IP.Interface.1.IPv6Prefix.1");
+
+
+    // Set IAPDManualPrefixes  -> Expect the static prefix is added to IAPDPrefixes list
+    expect_amxm_execute_function_module_nb("disable-pool", 1);
+    expect_amxm_execute_function_module_nb("enable-pool", 2);
+    assert_dm_set_param_and_sync(cstring_t, "DHCPv6Server.Pool.lan.", "IAPDManualPrefixes", "Device.IP.Interface.1.IPv6Prefix.2");
+    assert_dm_param_equal(cstring_t, "DHCPv6Server.Pool.lan.", "Status", "Enabled");
+    assert_dm_param_equal(cstring_t, "DHCPv6Server.Pool.lan.", "IANAPrefixes", "Device.IP.Interface.1.IPv6Prefix.1");
+    assert_dm_param_equal(cstring_t, "DHCPv6Server.Pool.lan.", "IAPDPrefixes", "Device.IP.Interface.1.IPv6Prefix.2");
 }

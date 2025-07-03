@@ -201,7 +201,6 @@
             /**
              * IANA Manual Prefixes.
              * CSV of path names (max 8) of IP.Interface.{i}.IPv6Prefix table.
-             * List should be synchronized with existing objects in IP datamodel.
              * Referenced prefixes should have a IP.Interface.{i}.IPv6Prefix.{i}.StaticType
              * of Static or Child.
              * All clients that request IA_NA and match filter criteria on this interface must
@@ -211,7 +210,10 @@
              * @version 1.0
              * type: csv_string
              */
-            %persistent csv_string IANAManualPrefixes = "";
+            %persistent csv_string IANAManualPrefixes = "" {
+                on action write call set_object_ref_simple;
+                on action validate call csv_values_matches_regexp "^((Device\.)?IP\.Interface\.[0-9]+\.IPv6Prefix\.[0-9]+\.?)?$";
+            }
 
             /**
              * IANA Prefixes.
@@ -242,7 +244,6 @@
             /**
              * IAPD Manual Prefixes.
              * CSV of path names (max 8) of IP.Interface.{i}.IPv6Prefix table.
-             * List should be synchronized with existing objects in IP datamodel.
              * List can include:
              * - Prefixes with IP.Interface.{i}.IPv6Prefix.{i}.Origin = Static or PrefixDelegation
              *   (associated physical layer interface object has Upstream = true)
@@ -252,7 +253,10 @@
              * @version 1.0
              * type: csv_string
              */
-            %persistent csv_string IAPDManualPrefixes = "";
+            %persistent csv_string IAPDManualPrefixes = "" {
+                on action write call set_object_ref_simple;
+                on action validate call csv_values_matches_regexp "^((Device\.)?IP\.Interface\.[0-9]+\.IPv6Prefix\.[0-9]+\.?)?$";
+            }
 
             /**
              * IAPD Prefixes.
@@ -598,7 +602,9 @@
         filter 'path matches "DHCPv6Server\.Pool\.[0-9]+\.$" and
             (contains("parameters.Enable") or
              contains("parameters.IANAEnable") or
+             contains("parameters.IANAManualPrefixes") or
              contains("parameters.IAPDEnable") or
+             contains("parameters.IAPDManualPrefixes") or
              contains("parameters.DSCP"))';
 
     on event "dm:object-changed" call dhcpv6s_interface_changed

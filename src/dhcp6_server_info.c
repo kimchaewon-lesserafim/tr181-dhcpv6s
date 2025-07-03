@@ -74,7 +74,6 @@
 #include "dhcp6_priv.h"
 
 static void trans_set_list_as_csv(amxd_trans_t* trans, amxc_var_t* list, const char* param_name) {
-    SAH_TRACEZ_IN(ME);
     amxc_string_t tmp_string;
     amxc_string_init(&tmp_string, 0);
 
@@ -82,7 +81,6 @@ static void trans_set_list_as_csv(amxd_trans_t* trans, amxc_var_t* list, const c
     amxd_trans_set_value(csv_string_t, trans, param_name, amxc_string_is_empty(&tmp_string) ? "" : amxc_string_get(&tmp_string, 0));
 
     amxc_string_clean(&tmp_string);
-    SAH_TRACEZ_OUT(ME);
 }
 
 /**
@@ -104,6 +102,8 @@ static void interface_prefix_list_cb(UNUSED const char* const sig_name,
     amxc_var_t iapd_prefixlist;
     amxc_var_t iana_prefixlist;
     amxc_var_t* ip_intf_netmodel;
+    const char* iana_manual_prefixes = NULL;
+    const char* iapd_manual_prefixes = NULL;
     const char* ip_intf_path = NULL;
 
     SAH_TRACEZ_INFO(ME, "Callback function for getIPv6Prefixes query called.");
@@ -122,23 +122,30 @@ static void interface_prefix_list_cb(UNUSED const char* const sig_name,
     ip_intf_path = GET_CHAR(ip_intf_netmodel, NULL);
     when_str_empty_trace(ip_intf_path, exit, ERROR, "Cannot get IP interface path from netmodel");
 
+    iana_manual_prefixes = GET_CHAR(amxd_object_get_param_value(info->obj, "IANAManualPrefixes"), NULL);
+    iapd_manual_prefixes = GET_CHAR(amxd_object_get_param_value(info->obj, "IAPDManualPrefixes"), NULL);
 
     amxc_var_set_type(&iapd_prefixlist, AMXC_VAR_ID_LIST);
     amxc_var_set_type(&iana_prefixlist, AMXC_VAR_ID_LIST);
     amxc_var_for_each(prefix_entry, data) {
         int index = GET_UINT32(prefix_entry, "Index");
         const char* origin = GET_CHAR(prefix_entry, "Origin");
-        const char* prefix = GET_CHAR(prefix_entry, "Prefix");
+        const char* type = GET_CHAR(prefix_entry, "StaticType");
 
         when_true_trace(index == 0, skip, WARNING, "Cannot get index from prefix object.");
         when_str_empty_trace(origin, skip, WARNING, "Cannot get origin from prefix object.");
-        when_str_empty_trace(prefix, skip, WARNING, "Cannot get prefix static type from prefix object.");
+        when_str_empty_trace(type, skip, WARNING, "Cannot get prefix static type from prefix object.");
 
         amxc_string_setf(&prefix_path, "%sIPv6Prefix.%d", ip_intf_path, index);
 
-        SAH_TRACEZ_ERROR(ME, "Prefix: %s", amxc_string_get(&prefix_path, 0));
-
-        if(upstream) {
+        if((strcmp(type, "Static") == 0) && (strcmp(origin, "Static") == 0)) {
+            if(strstr(iana_manual_prefixes, amxc_string_get(&prefix_path, 7)) != NULL) {
+                amxc_var_add(cstring_t, &iana_prefixlist, amxc_string_get(&prefix_path, 0));
+            }
+            if(strstr(iapd_manual_prefixes, amxc_string_get(&prefix_path, 7)) != NULL) {
+                amxc_var_add(cstring_t, &iapd_prefixlist, amxc_string_get(&prefix_path, 0));
+            }
+        } else if(upstream) {
             if((strcmp(origin, "Child") == 0) || (strcmp(origin, "AutoConfigured") == 0)) {
                 amxc_var_add(cstring_t, &iana_prefixlist, amxc_string_get(&prefix_path, 0));
             }
@@ -326,9 +333,6 @@ static void server_info_open_queries(amxd_object_t* obj) {
     info = (server_info_t*) obj->priv;
 
     intf_path = amxd_object_get_value(cstring_t, obj, "Interface", NULL);
-    if(info->intf_path != NULL) {
-        when_false_trace(strcmp(intf_path, info->intf_path) != 0, exit, INFO, "Interface did not change, not updating queries");
-    }
 
     free(info->intf_path);
     info->intf_path = intf_path;

@@ -92,14 +92,20 @@ netmodel_query_t* __wrap_netmodel_openQuery_getIPv6Prefixes(const char* intf,
     q = malloc(sizeof(netmodel_query_t*));
 
     data = amxc_var_add_new(&list);
-
     amxc_var_set_type(data, AMXC_VAR_ID_HTABLE);
-
     amxc_var_add_key(uint32_t, data, "Index", 1);
     amxc_var_add_key(cstring_t, data, "Origin", "Child");
     amxc_var_add_key(cstring_t, data, "Prefix", "2a02:1802:94:40b0::/60");
     amxc_var_add_key(cstring_t, data, "PrefixStatus", "Invalid");
     amxc_var_add_key(cstring_t, data, "StaticType", "Child");
+
+    data = amxc_var_add_new(&list);
+    amxc_var_set_type(data, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(uint32_t, data, "Index", 2);
+    amxc_var_add_key(cstring_t, data, "Origin", "Static");
+    amxc_var_add_key(cstring_t, data, "Prefix", "2a02:1802:94:40b1::/60");
+    amxc_var_add_key(cstring_t, data, "PrefixStatus", "Invalid");
+    amxc_var_add_key(cstring_t, data, "StaticType", "Static");
 
     handler(NULL, &list, userdata);
 exit:

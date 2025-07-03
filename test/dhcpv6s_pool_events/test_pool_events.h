@@ -69,5 +69,6 @@ void test_pool_options(void** state);
 void test_pool_helper_option_23(void** state);
 void test_pool_options_passthrough(void** state);
 void test_pool_iana_config(void** state);
+void test_pool_manual_prefixes(void** state);
 
 #endif // __TEST_POOL_EVENTS_H__
