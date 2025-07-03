@@ -11,6 +11,7 @@ MOCK_WRAP=amxm_so_open \
           netmodel_openQuery_getAddrs \
           netmodel_hasFlag \
           netmodel_getAddrs \
+          netmodel_getFirstParameter \
           netmodel_closeQuery \
           netmodel_initialize
 

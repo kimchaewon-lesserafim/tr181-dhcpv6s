@@ -89,6 +89,7 @@ bool __wrap_netmodel_hasFlag(const char* intf,
                              const char* traverse);
 
 amxc_var_t* __wrap_netmodel_getAddrs(const char* path, const char* flag, const char* traverse);
+amxc_var_t* __wrap_netmodel_getFirstParameter(const char* path, const char* name, const char* flag, const char* traverse);
 
 bool __wrap_netmodel_initialize(void);
 void __wrap_netmodel_closeQuery(netmodel_query_t* query);

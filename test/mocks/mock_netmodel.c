@@ -95,6 +95,7 @@ netmodel_query_t* __wrap_netmodel_openQuery_getIPv6Prefixes(const char* intf,
 
     amxc_var_set_type(data, AMXC_VAR_ID_HTABLE);
 
+    amxc_var_add_key(uint32_t, data, "Index", 1);
     amxc_var_add_key(cstring_t, data, "Origin", "Child");
     amxc_var_add_key(cstring_t, data, "Prefix", "2a02:1802:94:40b0::/60");
     amxc_var_add_key(cstring_t, data, "PrefixStatus", "Invalid");
@@ -166,6 +167,20 @@ amxc_var_t* __wrap_netmodel_getAddrs(const char* path, const char* flag, const c
     amxc_var_add_key(cstring_t, data, "Address", "192.168.1.42");
 exit:
     return list;
+}
+
+amxc_var_t* __wrap_netmodel_getFirstParameter(const char* path, const char* name, const char* flag, const char* traverse) {
+    amxc_var_t* ret = NULL;
+
+    when_false(strncmp(path, "Device.Logical.Interface.", 25) == 0, exit);
+    assert_string_equal(name, "InterfacePath");
+    assert_string_equal(flag, "ip");
+    assert_string_equal(traverse, "down");
+
+    amxc_var_new(&ret);
+    amxc_var_set(cstring_t, ret, "Device.IP.Interface.1.");
+exit:
+    return ret;
 }
 
 bool __wrap_netmodel_initialize(void) {

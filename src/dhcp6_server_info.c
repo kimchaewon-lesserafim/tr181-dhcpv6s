@@ -73,45 +73,16 @@
 #include "dm_dhcp6.h"
 #include "dhcp6_priv.h"
 
-/**
- * @brief
- * Fill the IA_PD and/or IA_NA data model lists with a prefix instance variant coming from a netmodel query.
- *
- * @param prefix_entry Netmodel variant instance to extract data from.
- * @param iana_prefix IA_NA prefix list.
- * @param iana_sep IA_NA separation string to be put before the prefix is append.
- * @param iapd_prefix IA_PD prefix list.
- * @param iapd_sep IA_PD separation string to be put before teh prefix is append.
- * @param upstream Select if the interface is an upstream interface.
- */
-static void fill_prefixes(amxc_var_t* prefix_entry,
-                          amxc_string_t* iana_prefix,
-                          const char** iana_sep,
-                          amxc_string_t* iapd_prefix,
-                          const char** iapd_sep,
-                          bool upstream) {
-    const char* origin = GET_CHAR(prefix_entry, "Origin");
-    when_null_trace(origin, exit, WARNING, "Cannot get origin from prefix object.");
-    const char* prefix = GET_CHAR(prefix_entry, "Prefix");
-    when_null_trace(prefix, exit, WARNING, "Cannot get prefix address from prefix object.");
+static void trans_set_list_as_csv(amxd_trans_t* trans, amxc_var_t* list, const char* param_name) {
+    SAH_TRACEZ_IN(ME);
+    amxc_string_t tmp_string;
+    amxc_string_init(&tmp_string, 0);
 
-    if(upstream) {
-        if((strcmp(origin, "Child") == 0) || (strcmp(origin, "AutoConfigured") == 0)) {
-            amxc_string_appendf(iana_prefix, "%s%s", *iana_sep, prefix);
-            *iana_sep = ",";
-        }
-        if((strcmp(origin, "PrefixDelegation") == 0) || (strcmp(origin, "AutoConfigured") == 0)) {
-            amxc_string_appendf(iapd_prefix, "%s%s", *iapd_sep, prefix);
-            *iapd_sep = ",";
-        }
-    } else {
-        if((strcmp(origin, "Child") == 0) || (strcmp(origin, "AutoConfigured") == 0)) {
-            amxc_string_appendf(iapd_prefix, "%s%s", *iapd_sep, prefix);
-            *iapd_sep = ",";
-        }
-    }
-exit:
-    return;
+    amxc_string_csv_join_var(&tmp_string, list);
+    amxd_trans_set_value(csv_string_t, trans, param_name, amxc_string_is_empty(&tmp_string) ? "" : amxc_string_get(&tmp_string, 0));
+
+    amxc_string_clean(&tmp_string);
+    SAH_TRACEZ_OUT(ME);
 }
 
 /**
@@ -129,39 +100,75 @@ static void interface_prefix_list_cb(UNUSED const char* const sig_name,
     bool upstream = false;
     server_info_t* info = (server_info_t*) priv;
     amxd_trans_t trans;
-    amxc_string_t iana_prefix;
-    amxc_string_t iapd_prefix;
-    const char* iana_sep = "";
-    const char* iapd_sep = "";
+    amxc_string_t prefix_path;
+    amxc_var_t iapd_prefixlist;
+    amxc_var_t iana_prefixlist;
+    amxc_var_t* ip_intf_netmodel;
+    const char* ip_intf_path = NULL;
 
     SAH_TRACEZ_INFO(ME, "Callback function for getIPv6Prefixes query called.");
 
+    amxc_string_init(&prefix_path, 0);
     amxd_trans_init(&trans);
-    amxc_string_init(&iana_prefix, MAX_PREFIXES_LENGTH);
-    amxc_string_init(&iapd_prefix, MAX_PREFIXES_LENGTH);
+    amxc_var_init(&iapd_prefixlist);
+    amxc_var_init(&iana_prefixlist);
 
     when_null_trace(data, exit, ERROR, "No data given.");
     when_null_trace(info, exit, ERROR, "Cannot get server info data.");
     when_null_trace(info->intf_path, exit, ERROR, "Cannot get interface path from server info data.");
 
     upstream = netmodel_hasFlag(info->intf_path, "upstream", NULL, netmodel_traverse_down);
+    ip_intf_netmodel = netmodel_getFirstParameter(info->intf_path, "InterfacePath", "ip", netmodel_traverse_down);
+    ip_intf_path = GET_CHAR(ip_intf_netmodel, NULL);
+    when_str_empty_trace(ip_intf_path, exit, ERROR, "Cannot get IP interface path from netmodel");
 
+
+    amxc_var_set_type(&iapd_prefixlist, AMXC_VAR_ID_LIST);
+    amxc_var_set_type(&iana_prefixlist, AMXC_VAR_ID_LIST);
     amxc_var_for_each(prefix_entry, data) {
-        fill_prefixes(prefix_entry, &iana_prefix, &iana_sep, &iapd_prefix, &iapd_sep, upstream);
+        int index = GET_UINT32(prefix_entry, "Index");
+        const char* origin = GET_CHAR(prefix_entry, "Origin");
+        const char* prefix = GET_CHAR(prefix_entry, "Prefix");
+
+        when_true_trace(index == 0, skip, WARNING, "Cannot get index from prefix object.");
+        when_str_empty_trace(origin, skip, WARNING, "Cannot get origin from prefix object.");
+        when_str_empty_trace(prefix, skip, WARNING, "Cannot get prefix static type from prefix object.");
+
+        amxc_string_setf(&prefix_path, "%sIPv6Prefix.%d", ip_intf_path, index);
+
+        SAH_TRACEZ_ERROR(ME, "Prefix: %s", amxc_string_get(&prefix_path, 0));
+
+        if(upstream) {
+            if((strcmp(origin, "Child") == 0) || (strcmp(origin, "AutoConfigured") == 0)) {
+                amxc_var_add(cstring_t, &iana_prefixlist, amxc_string_get(&prefix_path, 0));
+            }
+            if((strcmp(origin, "PrefixDelegation") == 0) || (strcmp(origin, "AutoConfigured") == 0)) {
+                amxc_var_add(cstring_t, &iapd_prefixlist, amxc_string_get(&prefix_path, 0));
+            }
+        } else {
+            if((strcmp(origin, "Child") == 0) || (strcmp(origin, "AutoConfigured") == 0)) {
+                amxc_var_add(cstring_t, &iapd_prefixlist, amxc_string_get(&prefix_path, 0));
+            }
+        }
+skip:
+        continue;
     }
 
-    info->flags.bit.have_prefix = !amxc_string_is_empty(&iapd_prefix) || !amxc_string_is_empty(&iana_prefix);
+    info->flags.bit.have_prefix = amxc_var_get_first(&iana_prefixlist) != NULL || amxc_var_get_first(&iapd_prefixlist) != NULL;
 
+    amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
     amxd_trans_select_object(&trans, info->obj);
-    amxd_trans_set_value(csv_string_t, &trans, "IANAPrefixes", amxc_string_get(&iana_prefix, 0));
-    amxd_trans_set_value(csv_string_t, &trans, "IAPDPrefixes", amxc_string_get(&iapd_prefix, 0));
+    trans_set_list_as_csv(&trans, &iana_prefixlist, "IANAPrefixes");
+    trans_set_list_as_csv(&trans, &iapd_prefixlist, "IAPDPrefixes");
     status = amxd_trans_apply(&trans, dhcp6_get_dm());
     when_failed_trace(status, exit, ERROR, "Unable to apply transaction.");
 
     sync_pool_status(info->obj);
 exit:
-    amxc_string_clean(&iana_prefix);
-    amxc_string_clean(&iapd_prefix);
+    amxc_var_clean(&iapd_prefixlist);
+    amxc_var_clean(&iana_prefixlist);
+    amxc_var_delete(&ip_intf_netmodel);
+    amxc_string_clean(&prefix_path);
     amxd_trans_clean(&trans);
     return;
 }

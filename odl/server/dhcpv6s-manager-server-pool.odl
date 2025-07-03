@@ -225,7 +225,7 @@
              * @version 1.0
              * type: csv_string
              */
-            %persistent csv_string IANAPrefixes = "";
+            %persistent %read-only csv_string IANAPrefixes = "";
 
             /**
              * IAPD Enable. Enable/disable IAPD offers
@@ -268,7 +268,7 @@
              * @version 1.0
              * type: csv_string
              */
-            %persistent csv_string IAPDPrefixes = "";
+           %persistent %read-only csv_string IAPDPrefixes = "";
 
             /**
              * IAPD Add Length.
