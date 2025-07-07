@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.21.3 - 2025-07-07(13:38:52 +0000)
+
+### Other
+
+- [tr181-dhcpv6s] Implement support for manual IANA prefixes
+
 ## Release v0.21.2 - 2025-04-03(08:12:41 +0000)
 
 ### Other
