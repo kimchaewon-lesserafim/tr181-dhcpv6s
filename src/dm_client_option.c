@@ -213,11 +213,13 @@ void _dhcps_client_option_hostname_added(UNUSED const char* const event_name,
     dhcpoption_v6parse(&fqdn, 39, length, value_bin);
 
     domain_name = GET_ARG(&fqdn, "DomainName");
+    when_null_trace(domain_name, exit, ERROR, "Failed to get domainname");
     when_str_empty_trace(GET_CHAR(domain_name, NULL), exit, ERROR, "Failed to convert DHCP option(39) Client FQDN: '%s'", value_hex);
 
     hostname = hostname_from_fqdn(amxc_var_take(cstring_t, domain_name));
+    when_null_trace(hostname, exit, ERROR, "Failed to parse hostname frmo the FQDN");
     amxc_var_add_key(cstring_t, &args, "Name", hostname);
-
+    when_null_trace(option_obj, exit, ERROR, "Failed to get the object");
     set_host(option_obj, &args);
 
 exit:

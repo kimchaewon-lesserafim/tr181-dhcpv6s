@@ -230,12 +230,14 @@ static void dhcpv6_dns_change_cb(UNUSED const char* const sig_name,
 
     amxc_var_for_each(addr, data) {
         const char* type_flags = GET_CHAR(addr, "TypeFlags");
-        if(option_info->expected_flags.bit.lla_ok && (strstr(type_flags, "@lla") != NULL)) {
-            amxc_string_appendf(&dynamic_addrs, "%s,", GET_CHAR(addr, "Address"));
-            option_info->flags.bit.lla_ok = 1;
-        } else if(option_info->expected_flags.bit.gua_ok && (strstr(type_flags, "@gua") != NULL)) {
-            amxc_string_appendf(&dynamic_addrs, "%s,", GET_CHAR(addr, "Address"));
-            option_info->flags.bit.gua_ok = 1;
+        if(type_flags != NULL) {
+            if(option_info->expected_flags.bit.lla_ok && (strstr(type_flags, "@lla") != NULL)) {
+                amxc_string_appendf(&dynamic_addrs, "%s,", GET_CHAR(addr, "Address"));
+                option_info->flags.bit.lla_ok = 1;
+            } else if(option_info->expected_flags.bit.gua_ok && (strstr(type_flags, "@gua") != NULL)) {
+                amxc_string_appendf(&dynamic_addrs, "%s,", GET_CHAR(addr, "Address"));
+                option_info->flags.bit.gua_ok = 1;
+            }
         }
     }
 
@@ -435,7 +437,7 @@ void option_23_info_update(amxd_object_t* pool, amxd_object_t* dns) {
 
     interface = GET_CHAR(amxd_object_get_param_value(pool, "Interface"), NULL);
     modes = GET_CHAR(amxd_object_get_param_value(dns, "DNSMode"), NULL);
-
+    when_null(modes, exit);
     if(dns->priv == NULL) {
         option_info = (option_23_info_t*) calloc(1, sizeof(option_23_info_t));
         when_null_trace(option_info, exit, ERROR, "Failed to allocate memory for private data");

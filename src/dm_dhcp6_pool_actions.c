@@ -86,7 +86,7 @@ amxd_status_t _check_is_empty_or_in(amxd_object_t* object,
                                     void* priv) {
     amxd_status_t status = amxd_status_unknown_error;
     SAH_TRACEZ_INFO(ME, "In check_is_empty_or_in function.");
-
+    when_null(GET_CHAR(args, NULL), exit);
     when_str_empty_status(GET_CHAR(args, NULL), exit, status = amxd_status_ok);
 
     status = amxd_action_param_check_is_in(object, param, reason,
@@ -119,7 +119,7 @@ amxd_status_t _check_elem_empty_or_in(UNUSED amxd_object_t* object,
     SAH_TRACEZ_INFO(ME, "In check_elem_empty_or_in function.");
 
     amxc_var_new(&list);
-
+    when_null_trace(args, exit, ERROR, "No arguments given");
     when_true_status(reason != action_param_validate, exit, status = amxd_status_function_not_implemented);
     when_true_trace(amxc_var_type_of(refs) != AMXC_VAR_ID_LIST, exit, ERROR, "Only list can be given for references");
 
@@ -129,6 +129,9 @@ amxd_status_t _check_elem_empty_or_in(UNUSED amxd_object_t* object,
     amxc_var_for_each(arg, list) {
         bool in = false;
         amxc_var_for_each(ref, refs) {
+            if((GET_CHAR(arg, NULL) == NULL) || (GET_CHAR(ref, NULL) == NULL)) {
+                goto exit;
+            }
             in |= strcmp(GET_CHAR(arg, NULL), GET_CHAR(ref, NULL)) == 0;
             if(in) {
                 break;

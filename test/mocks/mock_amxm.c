@@ -110,3 +110,9 @@ int __wrap_amxm_so_open(UNUSED amxm_shared_object_t** so,
                         UNUSED const char* const path_to_so) {
     return 0;
 }
+
+int __wrap_amxm_close_all(UNUSED amxm_shared_object_t** so,
+                          UNUSED const char* shared_object_name,
+                          UNUSED const char* const path_to_so) {
+    return 0;
+}

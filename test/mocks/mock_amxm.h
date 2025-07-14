@@ -103,6 +103,10 @@ int __wrap_amxm_so_open(amxm_shared_object_t** so,
                         const char* shared_object_name,
                         const char* const path_to_so);
 
+int __wrap_amxm_close_all(amxm_shared_object_t** so,
+                          const char* shared_object_name,
+                          const char* const path_to_so);
+
 
 #ifdef __cplusplus
 }
