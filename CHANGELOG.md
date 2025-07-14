@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.21.4 - 2025-07-14(08:02:10 +0000)
+
+### Other
+
+- PRPL/COVERITY: dhcpv6-server-manager issues
+
 ## Release v0.21.3 - 2025-07-07(13:38:52 +0000)
 
 ### Other

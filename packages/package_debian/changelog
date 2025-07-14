@@ -1,3 +1,9 @@
+dhcpv6s-manager (0.21.4) unstable; urgency=medium
+
+  * PRPL/COVERITY: dhcpv6-server-manager issues
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 14 Jul 2025 08:02:11 +0000
+
 dhcpv6s-manager (0.21.3) unstable; urgency=medium
 
   * [tr181-dhcpv6s] Implement support for manual IANA prefixes
