@@ -50,6 +50,8 @@ install: all
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod-dhcpv6s-odhcpd.so $(DEST)/usr/lib/amx/$(COMPONENT)/modules/mod-dhcpv6s-odhcpd.so
 	$(INSTALL) -D -p -m 0755 scripts/01_environment_dhcpv6server.sh $(DEST)/etc/env.d/01_environment_dhcpv6server.sh
 	$(INSTALL) -D -p -m 0755 scripts/$(COMPONENT).sh $(DEST)$(INITDIR)/$(COMPONENT)
+	sed -i "s/START=START_ORDER/START=40/" $(DEST)$(INITDIR)/$(COMPONENT)
+	sed -i "s/STOP=STOP_ORDER/STOP=60/" $(DEST)$(INITDIR)/$(COMPONENT)
 
 package: all
 	$(INSTALL) -D -p -m 0644 odl/dhcpv6s-manager_definition.odl $(PKGDIR)/etc/amx/$(COMPONENT)/dhcpv6s-manager_definition.odl
